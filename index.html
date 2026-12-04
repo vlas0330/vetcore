@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="obsidian" data-species="dog">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VetCore — Offline Pet Triage & Passport</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & 3 THEMES x 2 SPECIES
+       ========================================================================= */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --r-card: 18px;
+      --r-btn: 13px;
+      --r-pill: 999px;
+      --safe: #10b981;
+      --safe-bg: rgba(16, 185, 129, 0.14);
+      --safe-bd: rgba(16, 185, 129, 0.35);
+      --monitor: #f59e0b;
+      --monitor-bg: rgba(245, 158, 11, 0.14);
+      --monitor-bd: rgba(245, 158, 11, 0.38);
+      --urgent: #f97316;
+      --urgent-bg: rgba(249, 115, 22, 0.15);
+      --urgent-bd: rgba(249, 115, 22, 0.42);
+      --er: #ef4444;
+      --er-bg: rgba(239, 68, 68, 0.16);
+      --er-bd: rgba(239, 68, 68, 0.45);
+    }
+
+    /* THEME 1: OBSIDIAN */
+    [data-theme="obsidian"] {
+      --bg-page: #07090d;
+      --bg-app: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #2b3440;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --header-bg: rgba(13, 17, 23, 0.94);
+      --nav-bg: rgba(13, 17, 23, 0.96);
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="obsidian"][data-species="dog"] {
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --accent-bd: rgba(245, 158, 11, 0.4);
+      --accent-text: #111827;
+    }
+    [data-theme="obsidian"][data-species="cat"] {
+      --accent: #a78bfa;
+      --accent-soft: rgba(167, 139, 250, 0.16);
+      --accent-bd: rgba(167, 139, 250, 0.42);
+      --accent-text: #111827;
+    }
+
+    /* THEME 2: PLAYFUL (SOFT WARM) */
+    [data-theme="playful"] {
+      --bg-page: #f5ebe0;
+      --bg-app: #fff8f0;
+      --surface: #ffffff;
+      --surface-2: #fff1e2;
+      --border: #f3dcc4;
+      --text: #3d2c2e;
+      --text-muted: #7c6265;
+      --header-bg: rgba(255, 248, 240, 0.92);
+      --nav-bg: rgba(255, 252, 247, 0.96);
+      --shadow: 0 6px 18px rgba(180, 110, 70, 0.1);
+    }
+    [data-theme="playful"][data-species="dog"] {
+      --bg-app: #fff6ec;
+      --surface-2: #ffebd6;
+      --border: #f6d5b5;
+      --accent: #e07a3c;
+      --accent-soft: #ffe6cf;
+      --accent-bd: #f5ba87;
+      --accent-text: #ffffff;
+      --blob-1: rgba(255, 198, 148, 0.42);
+      --blob-2: rgba(255, 224, 178, 0.48);
+    }
+    [data-theme="playful"][data-species="cat"] {
+      --bg-app: #fdf4f8;
+      --surface-2: #f9e6f0;
+      --border: #f0cde0;
+      --accent: #c0568a;
+      --accent-soft: #fce2ef;
+      --accent-bd: #eba6c9;
+      --accent-text: #ffffff;
+      --blob-1: rgba(235, 180, 215, 0.36);
+      --blob-2: rgba(210, 190, 250, 0.38);
+    }
+
+    /* THEME 3: CLINICAL */
+    [data-theme="clinical"] {
+      --bg-page: #e5eef0;
+      --bg-app: #f4f8f9;
+      --surface: #ffffff;
+      --surface-2: #eaf3f4;
+      --border: #d5e5e8;
+      --text: #0f292e;
+      --text-muted: #527178;
+      --header-bg: #0f8a8e;
+      --nav-bg: #ffffff;
+      --shadow: 0 4px 14px rgba(15, 100, 110, 0.08);
+    }
+    [data-theme="clinical"][data-species="dog"] {
+      --accent: #0f8a8e;
+      --accent-soft: #e0f4f4;
+      --accent-bd: #9bd6d8;
+      --accent-text: #ffffff;
+    }
+    [data-theme="clinical"][data-species="cat"] {
+      --accent: #0e7490;
+      --accent-soft: #e0f2fe;
+      --accent-bd: #7dd3fc;
+      --accent-text: #ffffff;
+    }
+
+    /* =========================================================================
+       2. RESET & RIGID 3-PART MOBILE SHELL
+       ========================================================================= */
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text);
+      overflow: hidden;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; padding: 0; }
+    a { color: inherit; }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Playful decorative blobs */
+    .playful-bg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    [data-theme="playful"] .playful-bg { display: block; }
+    .playful-bg::before, .playful-bg::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(28px);
+    }
+    .playful-bg::before { width: 220px; height: 220px; top: -40px; right: -60px; background: var(--blob-1); }
+    .playful-bg::after { width: 200px; height: 200px; bottom: 80px; left: -70px; background: var(--blob-2); }
+
+    /* TOP HEADER */
+    .app-header {
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+      padding: 10px 14px 8px;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    [data-theme="clinical"] .app-header {
+      border-bottom-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+    }
+    .brand-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    [data-theme="clinical"] .brand-dot { background: #a7f3d0; box-shadow: 0 0 8px #a7f3d0; }
+    .offline-pill {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--r-pill);
+      background: var(--safe-bg);
+      color: var(--safe);
+      border: 1px solid var(--safe-bd);
+    }
+    [data-theme="clinical"] .offline-pill {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    .lang-select {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      outline: none;
+    }
+    [data-theme="clinical"] .lang-select {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+    }
+    [data-theme="clinical"] .lang-select option { color: #0f292e; background: #ffffff; }
+
+    .theme-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .theme-pill {
+      padding: 5px 6px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .theme-pill.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    [data-theme="clinical"] .theme-pill {
+      background: rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.85);
+    }
+    [data-theme="clinical"] .theme-pill.active {
+      background: #ffffff;
+      color: #0f8a8e;
+    }
+
+    /* SCROLLABLE MAIN CONTENT */
+    #main-content {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px 14px 24px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Clinical teal band inside scroll area */
+    .clinical-band {
+      display: none;
+    }
+    [data-theme="clinical"] .clinical-band {
+      display: block;
+      margin: -12px -14px 12px;
+      padding: 10px 14px 16px;
+      background: linear-gradient(180deg, #0f8a8e 0%, #14a3a8 100%);
+      border-radius: 0 0 22px 22px;
+    }
+
+    /* BOTTOM NAVIGATION */
+    .bottom-nav {
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+      background: var(--nav-bg);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      min-width: 0;
+      transition: all 0.15s ease;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .nav-btn span {
+      font-size: 10px;
+      font-weight: 700;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       3. COMMON UI COMPONENTS
+       ========================================================================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-card);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mono { font-family: var(--font-mono); }
+    .muted { color: var(--text-muted); }
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: var(--r-btn);
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: var(--accent-text); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--er-bg); color: var(--er); border: 1px solid var(--er-bd); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+    .btn-full { width: 100%; }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--r-btn);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: var(--r-pill);
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .b-safe { background: var(--safe-bg); color: var(--safe); border: 1px solid var(--safe-bd); }
+    .b-monitor { background: var(--monitor-bg); color: var(--monitor); border: 1px solid var(--monitor-bd); }
+    .b-urgent { background: var(--urgent-bg); color: var(--urgent); border: 1px solid var(--urgent-bd); }
+    .b-er { background: var(--er-bg); color: var(--er); border: 1px solid var(--er-bd); }
+    .b-neutral { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* =========================================================================
+       4. HYBRID TRIAGE HOME SCREEN
+       ========================================================================= */
+    .pet-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-card);
+      box-shadow: var(--shadow);
+      margin-bottom: 10px;
+    }
+    .pet-avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--accent-soft);
+      border: 2px solid var(--accent-bd);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pet-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .pet-switcher {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .pet-pill {
+      padding: 5px 9px;
+      border-radius: var(--r-pill);
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .pet-pill.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+    .search-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 38px 0 38px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      box-shadow: var(--shadow);
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-clear.show { display: flex; }
+
+    /* Auto-collapse on search */
+    .collapsible-zone {
+      transition: opacity 0.16s ease, max-height 0.2s ease, margin 0.2s ease;
+      max-height: 420px;
+      overflow: hidden;
+    }
+    .is-searching .collapsible-zone {
+      max-height: 0;
+      opacity: 0;
+      margin: 0 !important;
+      pointer-events: none;
+    }
+
+    .smart-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .smart-strip.st-er { background: var(--er-bg); border-color: var(--er-bd); color: var(--text); }
+    .smart-strip.st-warn { background: var(--monitor-bg); border-color: var(--monitor-bd); color: var(--text); }
+    .smart-strip.st-safe { background: var(--safe-bg); border-color: var(--safe-bd); color: var(--text); }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .quick-chip {
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      box-shadow: var(--shadow);
+    }
+    .quick-chip:active { transform: scale(0.98); }
+    .quick-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .hazard-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      text-align: left;
+      width: 100%;
+    }
+    .hazard-row.hr-er { border-left-color: var(--er); }
+    .hazard-row.hr-urgent { border-left-color: var(--urgent); }
+    .hazard-row.hr-calc { border-left-color: var(--monitor); }
+
+    /* =========================================================================
+       5. MODAL & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90dvh;
+      background: var(--bg-app);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.4);
+    }
+    .modal-head {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 24px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 200;
+      padding: 9px 16px;
+      border-radius: var(--r-pill);
+      background: #111827;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Gauge */
+    .gauge { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0 4px; }
+    .gauge-seg { height: 7px; border-radius: 4px; background: rgba(128, 128, 128, 0.22); overflow: hidden; }
+    .gauge-fill { height: 100%; border-radius: 4px; transition: width 0.15s ease; }
+
+    /* Breed dropdown */
+    .breed-list {
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface);
+      margin-top: 5px;
+    }
+    .breed-item {
+      width: 100%;
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .breed-item:last-child { border-bottom: none; }
+    .breed-item:hover { background: var(--accent-soft); }
+
+    /* Print Emergency PDF */
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-card, #print-card * { visibility: visible !important; }
+      #print-card {
+        position: fixed !important;
+        left: 0 !important; top: 0 !important; width: 100% !important;
+        background: #ffffff !important; color: #000000 !important;
+        border: 2px solid #000 !important; padding: 20px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="playful-bg"></div>
+    <header class="app-header" id="app-header"></header>
+    <main id="main-content"></main>
+    <nav class="bottom-nav" id="bottom-nav"></nav>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <strong id="modal-title" style="font-size:15px;" class="truncate"></strong>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    "use strict";
+    /* =========================================================================
+       1. SAFE STORAGE (IN-MEMORY FALLBACK FOR SANDBOXED IFRAMES)
+       ========================================================================= */
+    const memStore = {};
+    const safeStorage = {
+      get(k) {
+        try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; }
+      },
+      set(k, v) {
+        try { window.localStorage.setItem(k, v); } catch (e) { memStore[k] = String(v); }
+      }
+    };
+
+    /* =========================================================================
+       2. INLINE SVG ICONS & PORTRAITS
+       ========================================================================= */
+    const ICO = {
+      triage: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.2c-2.6 0-4.6 1.7-4.6 3.7 0 1.4 1.1 2.1 2.4 2.1.9 0 1.6-.4 2.2-.4.6 0 1.3.4 2.2.4 1.3 0 2.4-.7 2.4-2.1 0-2-2-3.7-4.6-3.7z"/><circle cx="6.5" cy="10.8" r="1.6"/><circle cx="10" cy="7.4" r="1.7"/><circle cx="14" cy="7.4" r="1.7"/><circle cx="17.5" cy="10.8" r="1.6"/></svg>`,
+      passport: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/></svg>`,
+      nearby: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
+      border: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`,
+      settings: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+      search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>`,
+      dogSvg: `<svg width="32" height="32" viewBox="0 0 64 64"><circle cx="32" cy="34" r="19" fill="#d99b66"/><ellipse cx="14" cy="32" rx="7" ry="14" fill="#9c5a2d"/><ellipse cx="50" cy="32" rx="7" ry="14" fill="#9c5a2d"/><circle cx="25" cy="31" r="2.8" fill="#1f2937"/><circle cx="39" cy="31" r="2.8" fill="#1f2937"/><ellipse cx="32" cy="39" rx="5" ry="3.5" fill="#1f2937"/><path d="M27 44q5 4 10 0" stroke="#1f2937" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
+      catSvg: `<svg width="32" height="32" viewBox="0 0 64 64"><polygon points="15,28 19,10 31,20" fill="#94a3b8"/><polygon points="49,28 45,10 33,20" fill="#94a3b8"/><circle cx="32" cy="36" r="18" fill="#cbd5e1"/><circle cx="25" cy="34" r="2.8" fill="#0f172a"/><circle cx="39" cy="34" r="2.8" fill="#0f172a"/><polygon points="29,39 35,39 32,42" fill="#f472b6"/><path d="M27 45q5 3 10 0" stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+    };
+
+    /* =========================================================================
+       3. 5-LANGUAGE UI STRINGS (UA, EN, ES, DE, FR)
+       ========================================================================= */
+    const I18N = {
+      ua: {
+        offline: "ОФЛАЙН", th_obsidian: "Obsidian", th_playful: "Мімішний", th_clinical: "Клінічний",
+        tab_triage: "Тріаж", tab_passport: "Паспорт", tab_nearby: "Поруч", tab_border: "Кордон", tab_settings: "Опції",
+        dog: "Собака", cat: "Кіт", search_ph: "Пошук: шоколад, нурофен, лілії, кліщ...",
+        cat_all: "Усе", cat_food: "Їжа", cat_human_meds: "Ліки", cat_vet_meds: "Ветліки", cat_plants: "Рослини", cat_household: "Побут", cat_substances: "Речовини", cat_emergencies: "Загрози",
+        quick_title: "Швидкий тріаж", no_results: "Нічого не знайдено",
+        st_overdue: "Прострочено", st_due: "Скоро", st_ok: "Профіль захищено", st_days: "дн.", st_pdf: "PDF-картка",
+        st_season_dog: "Сезонний ризик: кліщі та реагенти", st_season_cat: "Сезонний ризик: лілії та букети",
+        risk_safe: "Низький ризик", risk_monitor: "Спостерігати", risk_urgent: "Терміново до лікаря", risk_er: "НЕГАЙНО В КЛІНІКУ",
+        dose_lbl: "Доза", amount_lbl: "З'їдена кількість", weight_lbl: "Вага тварини",
+        do_now: "Що робити зараз", do_not: "Чого НЕ робити", find_vet: "Знайти найближчу ветклініку",
+        disclaimer: "Інформація для первинного орієнтування і не замінює огляд ветеринара.",
+        cases_title: "Реальні випадки власників", add_case: "+ Додати випадок", helpful: "Корисно",
+        case_all: "Усі", case_mine: "Мій вид", case_symp: "Симптоми / перебіг", case_out: "Наслідок",
+        out_ok: "Без симптомів", out_vet: "Допомогла клініка", out_hosp: "Стаціонар",
+        save: "Зберегти", cancel: "Скасувати", delete: "Видалити", edit: "Редагувати",
+        add_pet: "+ Улюбленець", edit_pet: "Профіль улюбленця", pet_name: "Кличка", pet_species: "Вид",
+        pet_breed: "Порода (пошук)", pet_weight: "Вага", pet_chip: "Мікрочип", pet_allergies: "Алергії", pet_meds: "Регулярні ліки",
+        pet_photo: "Фото улюбленця", photo_upload: "Завантажити фото", photo_clear: "Прибрати",
+        copy_chip: "Скопійовано мікрочип", records_title: "Щеплення та обробки", add_rec: "+ Запис",
+        rec_type: "Тип", rec_date: "Дата", rec_next: "Наступна дата",
+        t_rabies: "Сказ", t_complex: "Комплексна", t_ticks: "Кліщі / Блохи", t_worms: "Гельмінти",
+        pdf_title: "Аварійна веткартка", print_pdf: "Друк / Зберегти PDF", saved_clinic: "Збережена клініка",
+        nearby_title: "Ветклініки, аптеки та зоомагазини", nearby_gps: "Визначити по GPS", nearby_city_ph: "Або введіть місто (напр. Коломия)...",
+        nearby_search: "Шукати", nearby_clinic: "Ветклініки", nearby_pharmacy: "Ветаптеки", nearby_shop: "Зоомагазини",
+        nearby_247: "Тільки 24/7", nearby_gmaps: "Швидкий пошук у Google Maps", nearby_saved: "Збережені місця (Офлайн)",
+        nearby_add: "+ Додати місце", nearby_empty: "Додайте свою клініку, щоб мати телефон офлайн і на PDF-картці.",
+        nearby_call: "Подзвонити", nearby_route: "Маршрут", nearby_loading: "Пошук поруч...",
+        nearby_err: "Не вдалося отримати список (або заблоковано GPS). Скористайтеся пошуком міста або Google Maps нижче.",
+        border_title: "Чекліст виїзду в ЄС", border_rabies: "Дата щеплення від сказу",
+        border_blood: "Забір крові на титри (+30 дн.)", border_go: "Дозволено виїзд (+120 дн.)",
+        diet_title: "Кризовий домашній раціон (на добу)", diet_prot: "М'ясо / білок", diet_carb: "Крупа (рис/гречка)", diet_veg: "Безпечні овочі",
+        diet_forbid: "ЗАБОРОНЕНО додавати: сіль, спеції, цибулю, часник, виноград, варені кістки.",
+        set_lang: "Мова інтерфейсу", set_theme: "Стиль оформлення", set_units: "Одиниці виміру",
+        set_backup: "Локальний бекап (JSON)", export_btn: "Експорт JSON", import_btn: "Імпорт JSON", reset_btn: "Скинути демо-дані",
+        toast_saved: "Збережено", toast_imported: "Бекап відновлено", toast_reset: "Демо-дані відновлено"
+      },
+      en: {
+        offline: "OFFLINE", th_obsidian: "Obsidian", th_playful: "Playful", th_clinical: "Clinical",
+        tab_triage: "Triage", tab_passport: "Passport", tab_nearby: "Nearby", tab_border: "Border", tab_settings: "Settings",
+        dog: "Dog", cat: "Cat", search_ph: "Search: chocolate, Tylenol, lilies, tick...",
+        cat_all: "All", cat_food: "Food", cat_human_meds: "Human Meds", cat_vet_meds: "Vet Meds", cat_plants: "Plants", cat_household: "Household", cat_substances: "Substances", cat_emergencies: "Emergencies",
+        quick_title: "Quick Triage", no_results: "No matches found",
+        st_overdue: "Overdue", st_due: "Due soon", st_ok: "Profile protected", st_days: "d", st_pdf: "PDF Card",
+        st_season_dog: "Seasonal risk: ticks & antifreeze", st_season_cat: "Seasonal risk: lilies & bouquets",
+        risk_safe: "Low Risk", risk_monitor: "Monitor", risk_urgent: "Urgent Vet Visit", risk_er: "EMERGENCY ER NOW",
+        dose_lbl: "Dose", amount_lbl: "Estimated amount", weight_lbl: "Pet weight",
+        do_now: "Do now", do_not: "Do NOT do", find_vet: "Find nearest vet clinic",
+        disclaimer: "For initial triage orientation only; does not replace veterinary care.",
+        cases_title: "Real Owner Cases", add_case: "+ Add my case", helpful: "Helpful",
+        case_all: "All", case_mine: "My species", case_symp: "Symptoms / details", case_out: "Outcome",
+        out_ok: "No symptoms", out_vet: "Vet treated", out_hosp: "Hospitalized",
+        save: "Save", cancel: "Cancel", delete: "Delete", edit: "Edit",
+        add_pet: "+ Pet", edit_pet: "Pet Profile", pet_name: "Name", pet_species: "Species",
+        pet_breed: "Breed (search)", pet_weight: "Weight", pet_chip: "Microchip", pet_allergies: "Allergies", pet_meds: "Regular meds",
+        pet_photo: "Pet Photo", photo_upload: "Upload photo", photo_clear: "Remove",
+        copy_chip: "Microchip copied", records_title: "Vaccines & Parasites", add_rec: "+ Record",
+        rec_type: "Type", rec_date: "Date", rec_next: "Next due",
+        t_rabies: "Rabies", t_complex: "Core Vaccine", t_ticks: "Ticks / Fleas", t_worms: "Deworming",
+        pdf_title: "Emergency Vet Card", print_pdf: "Print / Save PDF", saved_clinic: "Saved Vet Clinic",
+        nearby_title: "Vet Clinics, Pharmacies & Pet Shops", nearby_gps: "Use GPS", nearby_city_ph: "Or enter city (e.g. London)...",
+        nearby_search: "Search", nearby_clinic: "Vet Clinics", nearby_pharmacy: "Vet Pharmacies", nearby_shop: "Pet Shops",
+        nearby_247: "24/7 Only", nearby_gmaps: "Quick Google Maps Search", nearby_saved: "Saved Places (Offline)",
+        nearby_add: "+ Add Place", nearby_empty: "Save your trusted vet clinic for offline access & Emergency PDF Card.",
+        nearby_call: "Call", nearby_route: "Directions", nearby_loading: "Searching nearby...",
+        nearby_err: "Could not fetch live list (or GPS blocked). Try city search or Google Maps below.",
+        border_title: "EU Border Checklist", border_rabies: "Rabies vaccination date",
+        border_blood: "Titer blood draw (+30d)", border_go: "Earliest travel (+120d)",
+        diet_title: "Emergency Home Diet (per day)", diet_prot: "Lean meat / protein", diet_carb: "Plain rice / oats", diet_veg: "Safe vegetables",
+        diet_forbid: "NEVER add: salt, spices, onion, garlic, grapes, or cooked bones.",
+        set_lang: "Language", set_theme: "Visual Theme", set_units: "Units",
+        set_backup: "Local Backup (JSON)", export_btn: "Export JSON", import_btn: "Import JSON", reset_btn: "Reset demo data",
+        toast_saved: "Saved", toast_imported: "Backup restored", toast_reset: "Demo data restored"
+      },
+      es: {
+        offline: "SIN RED", th_obsidian: "Obsidian", th_playful: "Suave", th_clinical: "Clínico",
+        tab_triage: "Triaje", tab_passport: "Pasaporte", tab_nearby: "Cerca", tab_border: "Frontera", tab_settings: "Ajustes",
+        dog: "Perro", cat: "Gato", search_ph: "Buscar: chocolate, Gelocatil, lirios...",
+        cat_all: "Todo", cat_food: "Comida", cat_human_meds: "Fármacos", cat_vet_meds: "Vet-Meds", cat_plants: "Plantas", cat_household: "Hogar", cat_substances: "Sustancias", cat_emergencies: "Urgencias",
+        quick_title: "Triaje rápido", no_results: "Sin resultados",
+        st_overdue: "Vencido", st_due: "Pronto", st_ok: "Perfil protegido", st_days: "d", st_pdf: "Tarjeta PDF",
+        st_season_dog: "Riesgo estacional: garrapatas", st_season_cat: "Riesgo estacional: lirios",
+        risk_safe: "Riesgo bajo", risk_monitor: "Vigilar", risk_urgent: "Vet urgente", risk_er: "URGENCIAS YA",
+        dose_lbl: "Dosis", amount_lbl: "Cantidad estimada", weight_lbl: "Peso",
+        do_now: "Qué hacer ahora", do_not: "Qué NO hacer", find_vet: "Buscar clínica cercana",
+        disclaimer: "Solo orientación inicial; no sustituye la atención veterinaria.",
+        cases_title: "Casos reales", add_case: "+ Añadir caso", helpful: "Útil",
+        case_all: "Todos", case_mine: "Mi especie", case_symp: "Síntomas", case_out: "Resultado",
+        out_ok: "Sin síntomas", out_vet: "Tratado en clínica", out_hosp: "Hospitalizado",
+        save: "Guardar", cancel: "Cancelar", delete: "Eliminar", edit: "Editar",
+        add_pet: "+ Mascota", edit_pet: "Perfil", pet_name: "Nombre", pet_species: "Especie",
+        pet_breed: "Raza (buscar)", pet_weight: "Peso", pet_chip: "Microchip", pet_allergies: "Alergias", pet_meds: "Medicación",
+        pet_photo: "Foto", photo_upload: "Subir foto", photo_clear: "Quitar",
+        copy_chip: "Microchip copiado", records_title: "Vacunas y parásitos", add_rec: "+ Registro",
+        rec_type: "Tipo", rec_date: "Fecha", rec_next: "Próxima fecha",
+        t_rabies: "Rabia", t_complex: "Polivalente", t_ticks: "Garrapatas", t_worms: "Desparasitación",
+        pdf_title: "Tarjeta Veterinaria de Emergencia", print_pdf: "Imprimir / PDF", saved_clinic: "Clínica guardada",
+        nearby_title: "Clínicas, Farmacias y Tiendas", nearby_gps: "Usar GPS", nearby_city_ph: "O escriba una ciudad...",
+        nearby_search: "Buscar", nearby_clinic: "Clínicas", nearby_pharmacy: "Farmacias Vet", nearby_shop: "Tiendas",
+        nearby_247: "Solo 24/7", nearby_gmaps: "Búsqueda rápida Google Maps", nearby_saved: "Guardados (Offline)",
+        nearby_add: "+ Añadir", nearby_empty: "Guarde su clínica para acceso offline y tarjeta PDF.",
+        nearby_call: "Llamar", nearby_route: "Ruta", nearby_loading: "Buscando...",
+        nearby_err: "No se pudo cargar la lista. Pruebe buscar ciudad o Google Maps.",
+        border_title: "Checklist Frontera UE", border_rabies: "Fecha vacuna rabia",
+        border_blood: "Toma de sangre (+30d)", border_go: "Viaje permitido (+120d)",
+        diet_title: "Dieta casera de emergencia (día)", diet_prot: "Carne magra", diet_carb: "Arroz cocido", diet_veg: "Verduras seguras",
+        diet_forbid: "NUNCA añadir: sal, especias, cebolla, ajo, uvas ni huesos cocidos.",
+        set_lang: "Idioma", set_theme: "Tema visual", set_units: "Unidades",
+        set_backup: "Copia local (JSON)", export_btn: "Exportar JSON", import_btn: "Importar JSON", reset_btn: "Restaurar demo",
+        toast_saved: "Guardado", toast_imported: "Copia restaurada", toast_reset: "Demo restaurado"
+      },
+      de: {
+        offline: "OFFLINE", th_obsidian: "Obsidian", th_playful: "Warm", th_clinical: "Klinisch",
+        tab_triage: "Triage", tab_passport: "Ausweis", tab_nearby: "Nähe", tab_border: "Grenze", tab_settings: "Optionen",
+        dog: "Hund", cat: "Katze", search_ph: "Suche: Schokolade, Ben-u-ron, Lilien...",
+        cat_all: "Alle", cat_food: "Futter", cat_human_meds: "Medikamente", cat_vet_meds: "Vet-Meds", cat_plants: "Pflanzen", cat_household: "Haushalt", cat_substances: "Substanzen", cat_emergencies: "Notfälle",
+        quick_title: "Schnell-Triage", no_results: "Keine Treffer",
+        st_overdue: "Überfällig", st_due: "Bald fällig", st_ok: "Profil geschützt", st_days: "T.", st_pdf: "PDF-Karte",
+        st_season_dog: "Saisonrisiko: Zecken & Streusalz", st_season_cat: "Saisonrisiko: Lilien",
+        risk_safe: "Geringes Risiko", risk_monitor: "Beobachten", risk_urgent: "Dringend Tierarzt", risk_er: "SOFORT NOTDIENST",
+        dose_lbl: "Dosis", amount_lbl: "Geschätzte Menge", weight_lbl: "Gewicht",
+        do_now: "Jetzt tun", do_not: "NICHT tun", find_vet: "Nächste Tierklinik finden",
+        disclaimer: "Nur zur Erstorientierung; ersetzt keine tierärztliche Untersuchung.",
+        cases_title: "Echte Fälle", add_case: "+ Fall melden", helpful: "Hilfreich",
+        case_all: "Alle", case_mine: "Meine Tierart", case_symp: "Symptome", case_out: "Ausgang",
+        out_ok: "Keine Symptome", out_vet: "Tierarzt behandelt", out_hosp: "Stationär",
+        save: "Speichern", cancel: "Abbrechen", delete: "Löschen", edit: "Bearbeiten",
+        add_pet: "+ Tier", edit_pet: "Tierprofil", pet_name: "Name", pet_species: "Tierart",
+        pet_breed: "Rasse (Suche)", pet_weight: "Gewicht", pet_chip: "Mikrochip", pet_allergies: "Allergien", pet_meds: "Medikamente",
+        pet_photo: "Foto", photo_upload: "Foto laden", photo_clear: "Entfernen",
+        copy_chip: "Chipnummer kopiert", records_title: "Impfungen & Parasiten", add_rec: "+ Eintrag",
+        rec_type: "Typ", rec_date: "Datum", rec_next: "Nächster Termin",
+        t_rabies: "Tollwut", t_complex: "Kombi-Impfung", t_ticks: "Zecken / Flöhe", t_worms: "Entwurmung",
+        pdf_title: "Notfall-Tierausweis", print_pdf: "Drucken / PDF", saved_clinic: "Gespeicherte Klinik",
+        nearby_title: "Tierkliniken, Apotheken & Zoohandel", nearby_gps: "GPS nutzen", nearby_city_ph: "Oder Stadt eingeben...",
+        nearby_search: "Suchen", nearby_clinic: "Tierkliniken", nearby_pharmacy: "Vet-Apotheken", nearby_shop: "Zoohandel",
+        nearby_247: "Nur 24/7", nearby_gmaps: "Schnellsuche Google Maps", nearby_saved: "Gespeichert (Offline)",
+        nearby_add: "+ Ort", nearby_empty: "Speichern Sie Ihre Klinik für Offline-Zugriff & Notfall-PDF.",
+        nearby_call: "Anrufen", nearby_route: "Route", nearby_loading: "Suche...",
+        nearby_err: "Liste nicht ladbar (oder GPS blockiert). Stadt eingeben oder Google Maps nutzen.",
+        border_title: "EU-Grenz-Checkliste", border_rabies: "Tollwut-Impftag",
+        border_blood: "Blutabnahme (+30 T.)", border_go: "Reise möglich (+120 T.)",
+        diet_title: "Notfall-Hausration (pro Tag)", diet_prot: "Mageres Fleisch", diet_carb: "Reis / Hafer", diet_veg: "Sicheres Gemüse",
+        diet_forbid: "NIEMALS: Salz, Gewürze, Zwiebeln, Knoblauch, Trauben, gekochte Knochen.",
+        set_lang: "Sprache", set_theme: "Design", set_units: "Einheiten",
+        set_backup: "Lokales Backup (JSON)", export_btn: "Export JSON", import_btn: "Import JSON", reset_btn: "Demo zurücksetzen",
+        toast_saved: "Gespeichert", toast_imported: "Backup geladen", toast_reset: "Demo wiederhergestellt"
+      },
+      fr: {
+        offline: "HORS LIGNE", th_obsidian: "Obsidian", th_playful: "Doux", th_clinical: "Clinique",
+        tab_triage: "Triage", tab_passport: "Passeport", tab_nearby: "Proche", tab_border: "Voyage", tab_settings: "Options",
+        dog: "Chien", cat: "Chat", search_ph: "Chercher : chocolat, Doliprane, lys...",
+        cat_all: "Tout", cat_food: "Aliments", cat_human_meds: "Médoc", cat_vet_meds: "Vet-Médoc", cat_plants: "Plantes", cat_household: "Maison", cat_substances: "Substances", cat_emergencies: "Urgences",
+        quick_title: "Triage rapide", no_results: "Aucun résultat",
+        st_overdue: "Expiré", st_due: "Bientôt", st_ok: "Profil protégé", st_days: "j", st_pdf: "Carte PDF",
+        st_season_dog: "Risque saisonnier : tiques", st_season_cat: "Risque saisonnier : lys",
+        risk_safe: "Risque faible", risk_monitor: "Surveiller", risk_urgent: "Vétérinaire urgent", risk_er: "URGENCE ABSOLUE",
+        dose_lbl: "Dose", amount_lbl: "Quantité estimée", weight_lbl: "Poids",
+        do_now: "À faire maintenant", do_not: "À NE PAS faire", find_vet: "Trouver une clinique proche",
+        disclaimer: "Orientation initiale uniquement ; ne remplace pas un vétérinaire.",
+        cases_title: "Cas réels", add_case: "+ Ajouter un cas", helpful: "Utile",
+        case_all: "Tous", case_mine: "Mon espèce", case_symp: "Symptômes", case_out: "Issue",
+        out_ok: "Aucun symptôme", out_vet: "Soigné en clinique", out_hosp: "Hospitalisé",
+        save: "Enregistrer", cancel: "Annuler", delete: "Supprimer", edit: "Modifier",
+        add_pet: "+ Animal", edit_pet: "Profil", pet_name: "Nom", pet_species: "Espèce",
+        pet_breed: "Race (recherche)", pet_weight: "Poids", pet_chip: "Puce", pet_allergies: "Allergies", pet_meds: "Traitements",
+        pet_photo: "Photo", photo_upload: "Charger photo", photo_clear: "Retirer",
+        copy_chip: "Puce copiée", records_title: "Vaccins & Parasites", add_rec: "+ Ajout",
+        rec_type: "Type", rec_date: "Date", rec_next: "Prochain rappel",
+        t_rabies: "Rage", t_complex: "Vaccin complet", t_ticks: "Tiques / Puces", t_worms: "Vermifuge",
+        pdf_title: "Carte Vétérinaire d'Urgence", print_pdf: "Imprimer / PDF", saved_clinic: "Clinique enregistrée",
+        nearby_title: "Cliniques, Pharmacies & Animaleries", nearby_gps: "Ma position GPS", nearby_city_ph: "Ou saisissez une ville...",
+        nearby_search: "Chercher", nearby_clinic: "Cliniques", nearby_pharmacy: "Pharmacies Vet", nearby_shop: "Animaleries",
+        nearby_247: "24/7 Uniquement", nearby_gmaps: "Recherche rapide Google Maps", nearby_saved: "Enregistrés (Hors ligne)",
+        nearby_add: "+ Ajouter", nearby_empty: "Enregistrez votre clinique pour l'accès hors ligne et la carte PDF.",
+        nearby_call: "Appeler", nearby_route: "Itinéraire", nearby_loading: "Recherche...",
+        nearby_err: "Liste indisponible (ou GPS bloqué). Essayez une ville ou Google Maps.",
+        border_title: "Checklist Voyage UE", border_rabies: "Date vaccin rage",
+        border_blood: "Prise de sang (+30j)", border_go: "Voyage possible (+120j)",
+        diet_title: "Ration ménagère d'urgence (jour)", diet_prot: "Viande maigre", diet_carb: "Riz cuit", diet_veg: "Légumes sûrs",
+        diet_forbid: "JAMAIS : sel, épices, oignon, ail, raisin, os cuits.",
+        set_lang: "Langue", set_theme: "Thème visuel", set_units: "Unités",
+        set_backup: "Sauvegarde locale (JSON)", export_btn: "Exporter JSON", import_btn: "Importer JSON", reset_btn: "Réinitialiser démo",
+        toast_saved: "Enregistré", toast_imported: "Sauvegarde restaurée", toast_reset: "Démo restaurée"
+      }
+    };
+
+    /* =========================================================================
+       4. 12 REUSABLE CLINICAL ACTION PROTOCOLS (5 LANGUAGES)
+       ========================================================================= */
+    const PROTOCOLS = {
+      er_immediate: {
+        ua: { d: ["Негайно їдьте до найближчої ветклініки.", "Візьміть упаковку або зразок речовини та зафіксуйте час поїдання."], n: ["Не чекайте появи симптомів (часто затримка 6–24 год).", "Не давайте людські ліки чи молоко без вказівки лікаря."] },
+        en: { d: ["Go to the nearest emergency vet clinic immediately.", "Bring the packaging/sample and note the exact time of ingestion."], n: ["Do not wait for symptoms to appear.", "Do not give home remedies without vet guidance."] },
+        es: { d: ["Acuda de inmediato a urgencias veterinarias.", "Lleve el envase o muestra y anote la hora exacta."], n: ["No espere a que aparezcan síntomas.", "No dé remedios caseros sin indicación."] },
+        de: { d: ["Fahren Sie sofort in die nächste Tierklinik.", "Nehmen Sie Verpackung/Probe mit und notieren Sie die Uhrzeit."], n: ["Nicht auf Symptome warten.", "Keine Hausmittel ohne Tierarzt geben."] },
+        fr: { d: ["Allez immédiatement aux urgences vétérinaires.", "Apportez l'emballage/échantillon et notez l'heure exacte."], n: ["N'attendez pas l'apparition des symptômes.", "Ne donnez aucun remède maison sans avis."] }
+      },
+      er_no_vomit: {
+        ua: { d: ["Негайно до клініки. При контакті зі шкірою чи очима промивайте проточною водою 15 хв.", "Візьміть етикетку засобу."], n: ["КАТЕГОРИЧНО НЕ викликайте блювоту (ризик повторного опіку стравоходу або аспірації!)."] },
+        en: { d: ["Rush to ER immediately. Flush skin/eyes with running water for 15 min if exposed.", "Bring the product label."], n: ["NEVER induce vomiting (causes severe esophageal burns or aspiration pneumonia!)."] },
+        es: { d: ["Urgencias inmediatas. Lave piel/ojos con agua 15 min si hubo contacto.", "Lleve la etiqueta."], n: ["NUNCA provoque el vómito (riesgo de quemadura o aspiración)."] },
+        de: { d: ["Sofort in die Klinik. Haut/Augen bei Kontakt 15 Min spülen.", "Etikett mitnehmen."], n: ["NIEMALS Erbrechen auslösen (Verätzungs- oder Aspirationsgefahr!)."] },
+        fr: { d: ["Urgences immédiates. Rincez peau/yeux 15 min en cas de contact.", "Apportez l'étiquette."], n: ["NE faites JAMAIS vomir (risque de brûlure ou d'aspiration !)."] }
+      },
+      mg_calc_standard: {
+        ua: { d: ["Зафіксуйте точний час, вагу тварини та кількість з'їденого.", "При рівні «Терміново» або «Негайно» зв'яжіться з клінікою для деконтамінації."], n: ["Не викликайте блювоту самостійно при млявості, треморі чи судомах."] },
+        en: { d: ["Note exact ingestion time, pet weight, and amount eaten.", "For Urgent/Emergency levels, contact a vet immediately for decontamination."], n: ["Never induce vomiting if the pet is drowsy, trembling, or seizing."] },
+        es: { d: ["Anote hora exacta, peso y cantidad ingerida.", "En niveles Urgente/Emergencia contacte al veterinario de inmediato."], n: ["No provoque vómito si hay letargo, temblores o convulsiones."] },
+        de: { d: ["Uhrzeit, Gewicht und Menge notieren.", "Bei Dringend/Notdienst sofort Tierarzt kontaktieren."], n: ["Kein Erbrechen auslösen bei Schwäche, Zittern oder Krämpfen."] },
+        fr: { d: ["Notez l'heure, le poids et la quantité ingérée.", "En cas d'Urgence, appelez le vétérinaire immédiatement."], n: ["Ne faites jamais vomir en cas de léthargie, tremblements ou convulsions."] }
+      },
+      cat_toxic_any: {
+        ua: { d: ["СМЕРТЕЛЬНО ДЛЯ КОТІВ навіть у мікродозі! Якщо речовина на шерсті — змийте теплою водою з м'яким милом і мчіть у стаціонар."], n: ["Не чекайте жодної години — ураження нирок/печінки розвивається стрімко."] },
+        en: { d: ["LETHAL TO CATS even in trace amounts! Wash off fur with lukewarm water + mild soap if topical and rush to ER."], n: ["Do not wait — acute organ failure develops rapidly."] },
+        es: { d: ["MORTAL PARA GATOS incluso en trazas. Lave el pelo si hubo contacto y acuda a urgencias ya."], n: ["No espere — el fallo orgánico es muy rápido."] },
+        de: { d: ["TÖDLICH FÜR KATZEN schon in Spuren! Bei Fellkontakt abwaschen und sofort in die Klinik."], n: ["Keine Zeit verlieren — akutes Organversagen droht."] },
+        fr: { d: ["MORTEL POUR LES CHATS même à l'état de traces ! Lavez le pelage si contact et filez aux urgences."], n: ["N'attendez pas — défaillance d'organes très rapide."] }
+      },
+      heatstroke: {
+        ua: { d: ["Перенесіть у тінь/прохолоду, поливайте ПРОХОЛОДНОЮ (не крижаною) водою лапи, живіт і пах, увімкніть обдув і їдьте в клініку."], n: ["НЕ занурюйте в крижану воду і не накривайте мокрим рушником (створює парник)."] },
+        en: { d: ["Move to shade/AC, wet paws, belly, and groin with COOL (not ice-cold) water, use airflow, and go to vet."], n: ["NEVER use ice baths or drape wet towels over the back (traps heat)."] },
+        es: { d: ["Lleve a la sombra, moje patas y abdomen con agua FRESCA (no helada) y vaya a urgencias."], n: ["NO use agua helada ni cubra con toallas mojadas."] },
+        de: { d: ["In den Schatten bringen, Pfoten/Bauch mit KÜHLEM Wasser benetzen, kühlen Luftzug, sofort Klinik."], n: ["KEIN Eiswasser und keine nassen Tücher über den Rücken legen."] },
+        fr: { d: ["Placez à l'ombre, mouillez pattes et ventre à l'eau FRAÎCHE (pas glacée) et filez aux urgences."], n: ["PAS d'eau glacée ni de serviette mouillée sur le dos."] }
+      },
+      hypothermia: {
+        ua: { d: ["Занесіть у тепло, обсушіть, загорніть у суху ковдру з грілкою через рушник біля тулуба. Зверніться до лікаря."], n: ["НЕ розтирайте обморожені ділянки і не кладіть гарячу грілку напряму на шкіру."] },
+        en: { d: ["Move indoors, dry thoroughly, wrap in warm dry blanket with a towel-wrapped warm bottle near core. Call vet."], n: ["NEVER rub frostbitten skin or apply direct hot heat."] },
+        es: { d: ["Seque bien, envuelva en manta seca con bolsa tibia cubierta en toalla. Llame al veterinario."], n: ["NO frote zonas congeladas ni aplique calor directo."] },
+        de: { d: ["Trocknen, in trockene Decke wickeln, Wärmflasche im Handtuch an den Rumpf. Tierarzt rufen."], n: ["Erfrorene Stellen NICHT reiben, keine direkte Hitze."] },
+        fr: { d: ["Séchez, enveloppez dans une couverture sèche avec bouillotte protégée. Consultez."], n: ["NE frottez PAS les gelures, pas de chaleur directe."] }
+      },
+      insect_sting: {
+        ua: { d: ["Зішкребіть жало карткою (не пінцетом), прикладіть холод. При набряку морди, хрипах чи блювоті — НЕГАЙНО в клініку!"], n: ["Не давайте людські антигістамінні без узгодження дози з ветеринаром."] },
+        en: { d: ["Scrape out stinger with a card, apply cool compress. Facial swelling, wheezing, or vomiting = IMMEDIATE ER!"], n: ["Do not give human antihistamines without vet dose confirmation."] },
+        es: { d: ["Retire el aguijón raspando, aplique frío. Hinchazón facial o ahogo = URGENCIAS."], n: ["No dé antihistamínicos sin dosis veterinaria."] },
+        de: { d: ["Stachel wegschaben, kühlen. Gesichtsschwellung oder Atemnot = SOFORT KLINIK!"], n: ["Keine Antihistaminika ohne Tierarzt-Dosis."] },
+        fr: { d: ["Grattez le dard, appliquez du froid. Œdème facial ou gêne respiratoire = URGENCES !"], n: ["Pas d'antihistaminiques sans avis vétérinaire."] }
+      },
+      tick_babesia: {
+        ua: { d: ["Викрутіть кліща тік-твістером. Млявість, температура >39.5°C, бліді ясна або темна сеча = НЕГАЙНО в клініку!"], n: ["Не змащуйте кліща олією чи спиртом перед видаленням."] },
+        en: { d: ["Remove tick with a tick twister. Lethargy, fever >39.5°C, pale gums, or dark urine = IMMEDIATE ER!"], n: ["Never coat a tick in oil or alcohol before removal."] },
+        es: { d: ["Retire la garrapata con gancho. Fiebre, letargo u orina oscura = URGENCIAS."], n: ["No aplique aceite ni alcohol sobre la garrapata."] },
+        de: { d: ["Zecke mit Haken entfernen. Fieber, Schwäche oder dunkler Urin = SOFORT KLINIK!"], n: ["Zecke nie mit Öl oder Alkohol bedecken."] },
+        fr: { d: ["Retirez la tique au tire-tique. Fièvre, abattement ou urines foncées = URGENCES !"], n: ["Ne mettez jamais d'huile ou d'alcool sur la tique."] }
+      },
+      snakebite: {
+        ua: { d: ["Обмежте рух (несіть тварину на руках), тримайте місце укусу нижче серця і негайно їдьте в стаціонар."], n: ["НЕ накладайте джгут, НЕ надрізайте і НЕ відсмоктуйте отруту."] },
+        en: { d: ["Restrict movement (carry pet), keep bite below heart level, and rush to ER immediately."], n: ["NEVER apply a tourniquet, cut the wound, or suck out venom."] },
+        es: { d: ["Inmovilice (lleve en brazos) y acuda de inmediato a urgencias."], n: ["NO haga torniquete ni corte la herida."] },
+        de: { d: ["Tier tragen (Bewegung minimieren) und sofort in die Tierklinik."], n: ["KEIN Abbinden, KEIN Aufschneiden oder Aussaugen."] },
+        fr: { d: ["Portez l'animal pour limiter ses mouvements et filez aux urgences."], n: ["NE posez PAS de garrot, n'incisez pas la plaie."] }
+      },
+      smoke_co: {
+        ua: { d: ["Негайно винесіть на свіже повітря і везіть на кисневу терапію — набряк легень може розвинутися за 12–24 год."], n: ["Не ігноруйте кашель, сажу в пащі або вишнево-червоні ясна."] },
+        en: { d: ["Move to fresh air immediately and go to ER for oxygen — pulmonary edema can develop 12–24h later."], n: ["Do not ignore coughing, soot in mouth, or cherry-red gums."] },
+        es: { d: ["Saque al aire libre y acuda a urgencias para oxígeno."], n: ["No ignore tos ni encías rojo cereza."] },
+        de: { d: ["Sofort an frische Luft und zur Sauerstofftherapie in die Klinik."], n: ["Husten oder kirschrote Schleimhäute nicht ignorieren."] },
+        fr: { d: ["Mettez à l'air frais et filez aux urgences pour oxygène."], n: ["N'ignorez pas la toux ni les gencives rouge cerise."] }
+      },
+      electric_shock: {
+        ua: { d: ["СПЕРШУ вимкніть живлення! Перевірте дихання та опіки в пащі, їдьте в клініку (ризик відкладеного набряку легень)."], n: ["НЕ торкайтеся тварини, поки кабель під напругою."] },
+        en: { d: ["TURN OFF POWER FIRST! Check breathing and oral burns, then rush to ER (delayed lung edema risk)."], n: ["NEVER touch the pet while still in contact with live electricity."] },
+        es: { d: ["CORTE LA CORRIENTE PRIMERO. Revise respiración y acuda a urgencias."], n: ["NO toque al animal mientras haya corriente."] },
+        de: { d: ["ZUERST STROM ABSCHALTEN! Atmung prüfen und sofort in die Klinik."], n: ["Tier NICHT berühren, solange Strom fließt."] },
+        fr: { d: ["COUPEZ LE COURANT D'ABORD ! Vérifiez la respiration et filez aux urgences."], n: ["NE touchez PAS l'animal tant que le courant passe."] }
+      },
+      choking_foreign: {
+        ua: { d: ["При задусі обережно огляньте пащу; якщо стирчить нитка або дощик — НЕГАЙНО в клініку."], n: ["НІКОЛИ не тягніть за нитку чи дощик, що стирчить (переріже кишківник!)."] },
+        en: { d: ["If choking, carefully check airway; if string/tinsel hangs from mouth or rectum, go to ER immediately."], n: ["NEVER pull a string or tinsel sticking out (can slice the intestines!)."] },
+        es: { d: ["Si se ahoga revise la boca; si cuelga un hilo, acuda a urgencias."], n: ["NUNCA tire de un hilo que sobresalga."] },
+        de: { d: ["Bei Atemnot Maul prüfen; hängt ein Faden heraus — sofort in die Klinik."], n: ["NIEMALS an einem heraushängenden Faden ziehen!"] },
+        fr: { d: ["En cas d'étouffement vérifiez la gueule ; si un fil dépasse, urgences."], n: ["NE tirez JAMAIS sur un fil qui dépasse !"] }
+      }
+    };
+
+    /* =========================================================================
+       5. ALL 62 HAZARDS ACROSS 7 CATEGORIES (COMPACT MODULAR SCHEMA)
+       ========================================================================= */
+    const HAZARDS = [
+      // FOOD (12)
+      { id:"dark_choc", cat:"food", mode:"mg_per_kg", unit:"g", mgPerUnit:8, maxVal:200, dogTh:[20,40,60], catTh:[15,30,50], proto:"mg_calc_standard", comp:"Theobromine", a:"шоколад какао chocolate cacao schokolade chocolat 70%", n:{ua:"Чорний шоколад (70%+)",en:"Dark Chocolate (70%+)",es:"Chocolate negro (70%+)",de:"Dunkle Schokolade (70%+)",fr:"Chocolat noir (70%+)"} },
+      { id:"milk_choc", cat:"food", mode:"mg_per_kg", unit:"g", mgPerUnit:2, maxVal:300, dogTh:[20,40,60], catTh:[15,30,50], proto:"mg_calc_standard", comp:"Theobromine", a:"молочний шоколад milk chocolate leche milchschokolade lait", n:{ua:"Молочний шоколад",en:"Milk Chocolate",es:"Chocolate con leche",de:"Milchschokolade",fr:"Chocolat au lait"} },
+      { id:"grapes", cat:"food", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Tartaric Acid", a:"виноград родзинки ізюм grapes raisins uvas pasas trauben rosinen raisin", n:{ua:"Виноград та родзинки",en:"Grapes & Raisins",es:"Uvas y pasas",de:"Trauben & Rosinen",fr:"Raisins frais & secs"} },
+      { id:"xylitol", cat:"food", mode:"mg_per_kg", unit:"g", mgPerUnit:1000, maxVal:30, dogTh:[50,100,500], catTh:[500,1000,2000], proto:"mg_calc_standard", comp:"Xylitol (E967)", a:"ксиліт жуйка цукрозамінник xylitol birch gum xilitol xylit birkenzucker", n:{ua:"Ксиліт (цукрозамінник / жуйка)",en:"Xylitol (Birch Sugar / Gum)",es:"Xilitol (Chicles / Edulcorante)",de:"Xylit (Birkenzucker / Kaugummi)",fr:"Xylitol (Sucre de bouleau / Gum)"} },
+      { id:"onion_garlic", cat:"food", mode:"mg_per_kg", unit:"g", mgPerUnit:1000, maxVal:200, dogTh:[5000,15000,30000], catTh:[2000,5000,10000], proto:"mg_calc_standard", comp:"Allium (Disulfides)", a:"цибуля часник порей onion garlic allium cebolla ajo zwiebel knoblauch oignon ail", n:{ua:"Цибуля та часник (Allium)",en:"Onion & Garlic (Allium)",es:"Cebolla y ajo",de:"Zwiebeln & Knoblauch",fr:"Oignon & Ail"} },
+      { id:"macadamia", cat:"food", mode:"mg_per_kg", unit:"g", mgPerUnit:1000, maxVal:150, dogTh:[1500,2400,5000], catTh:[5000,8000,12000], proto:"mg_calc_standard", comp:"Macadamia Toxin", a:"макадамія горіхи macadamia nuts nueces nüsse noix", n:{ua:"Горіхи макадамія",en:"Macadamia Nuts",es:"Nueces de macadamia",de:"Macadamia-Nüsse",fr:"Noix de macadamia"} },
+      { id:"avocado", cat:"food", mode:"emergency_protocol", unit:"g", mgPerUnit:0, maxVal:0, proto:"mg_calc_standard", comp:"Persin / Pit Obstruction", a:"авокадо кісточка avocado aguacate", n:{ua:"Авокадо (кісточка та шкірка)",en:"Avocado (Pit & Skin)",es:"Aguacate (Hueso y piel)",de:"Avocado (Kern & Schale)",fr:"Avocat (Noyau & Peau)"} },
+      { id:"alcohol", cat:"food", mode:"any_dose_emergency", unit:"ml", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Ethanol", a:"алкоголь пиво вино горілка alcohol beer wine ethanol alkohol alcool", n:{ua:"Алкоголь (Етанол)",en:"Alcohol (Ethanol)",es:"Alcohol (Etanol)",de:"Alkohol (Ethanol)",fr:"Alcool (Éthanol)"} },
+      { id:"yeast_dough", cat:"food", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Fermenting Yeast", a:"дріжджове тісто сире yeast dough masa levadura hefeteig pâte levure", n:{ua:"Сире дріжджове тісто",en:"Raw Yeast Dough",es:"Masa cruda con levadura",de:"Roher Hefeteig",fr:"Pâte crue à la levure"} },
+      { id:"caffeine", cat:"food", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:600, dogTh:[20,40,100], catTh:[15,30,80], proto:"mg_calc_standard", comp:"Caffeine", a:"кава кофеїн чай енергетик coffee caffeine tea café kaffee koffein caféine", n:{ua:"Кофеїн / Кава / Енергетики",en:"Caffeine / Coffee",es:"Cafeína / Café",de:"Koffein / Kaffee",fr:"Caféine / Café"} },
+      { id:"salt_dough", cat:"food", mode:"mg_per_kg", unit:"g", mgPerUnit:1000, maxVal:150, dogTh:[1500,2000,4000], catTh:[1000,1500,3000], proto:"mg_calc_standard", comp:"Sodium Chloride", a:"сіль пластилін тісто для ліплення salt playdough sal salzteig sel", n:{ua:"Сіль / Солоне тісто",en:"High Salt / Playdough",es:"Sal / Plastilina casera",de:"Salz / Salzteig",fr:"Sel / Pâte à sel"} },
+      { id:"cooked_bones", cat:"food", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_no_vomit", comp:"GI Perforation / Pancreatitis", a:"варені кістки жирне сало cooked bones fatty food huesos knochen os cuits", n:{ua:"Варені кістки / Жирна їжа",en:"Cooked Bones / Fatty Food",es:"Huesos cocidos / Grasa",de:"Gekochte Knochen / Fett",fr:"Os cuits / Aliments gras"} },
+
+      // HUMAN MEDS (11)
+      { id:"ibuprofen", cat:"human_meds", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:1600, dogTh:[25,50,100], catTh:[15,25,50], proto:"mg_calc_standard", comp:"Ibuprofen (NSAID)", a:"ібупрофен нурофен nurofen advil motrin ibuprom brufen ibuprofen", n:{ua:"Ібупрофен (Нурофен)",en:"Ibuprofen (Advil / Nurofen)",es:"Ibuprofeno (Nurofen)",de:"Ibuprofen (Nurofen)",fr:"Ibuprofène (Advil / Nurofen)"} },
+      { id:"paracetamol", cat:"human_meds", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:2000, dogTh:[75,100,150], catTh:[1,2,5], proto:"cat_toxic_any", comp:"Paracetamol / Acetaminophen", a:"парацетамол панадол ефералган tylenol panadol doliprane dafalgan ben-u-ron gelocatil acetaminophen", n:{ua:"Парацетамол (Панадол / Доліпран)",en:"Paracetamol / Acetaminophen (Tylenol)",es:"Paracetamol (Gelocatil)",de:"Paracetamol (Ben-u-ron)",fr:"Paracétamol (Doliprane / Dafalgan)"} },
+      { id:"aspirin", cat:"human_meds", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:1500, dogTh:[25,50,100], catTh:[10,25,40], proto:"mg_calc_standard", comp:"Acetylsalicylic Acid", a:"аспірин кардіомагніл aspirin asa aspirina aspirine", n:{ua:"Аспірин (АСК)",en:"Aspirin (ASA)",es:"Aspirina (AAS)",de:"Aspirin (ASS)",fr:"Aspirine (AAS)"} },
+      { id:"naproxen", cat:"human_meds", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:1100, dogTh:[5,10,25], catTh:[1,3,5], proto:"mg_calc_standard", comp:"Naproxen (NSAID)", a:"напроксен налгезін aleve naprosyn naproxen", n:{ua:"Напроксен (Налгезін / Aleve)",en:"Naproxen (Aleve)",es:"Naproxeno",de:"Naproxen",fr:"Naproxène"} },
+      { id:"minoxidil", cat:"human_meds", mode:"any_dose_emergency", unit:"ml", mgPerUnit:0, maxVal:0, proto:"cat_toxic_any", comp:"Topical Minoxidil", a:"міноксидил регейн rogaine regaine alopexy minoxidil", n:{ua:"Міноксидил (для волосся — смертельно котам!)",en:"Minoxidil (Rogaine — lethal to cats!)",es:"Minoxidil (Mortal en gatos)",de:"Minoxidil (Tödlich für Katzen)",fr:"Minoxidil (Mortel pour chats)"} },
+      { id:"antidepressants", cat:"human_meds", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:300, dogTh:[1,3,10], catTh:[0.5,1,3], proto:"mg_calc_standard", comp:"SSRI / SNRI", a:"антидепресанти прозак золофт венлафаксин prozac zoloft effexor sertraline fluoxetine", n:{ua:"Антидепресанти (СІЗЗС / СІЗЗСН)",en:"Antidepressants (SSRI / SNRI)",es:"Antidepresivos (ISRS)",de:"Antidepressiva (SSRI)",fr:"Antidépresseurs (ISRS)"} },
+      { id:"adhd_meds", cat:"human_meds", mode:"any_dose_emergency", unit:"mg", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Amphetamines / Methylphenidate", a:"сдуг аддерал риталін adderall ritalin concerta vyvanse", n:{ua:"Стимулятори СДУГ (Амфетаміни)",en:"ADHD Stimulants (Adderall / Ritalin)",es:"Estimulantes TDAH",de:"ADHS-Stimulanzien",fr:"Stimulants TDAH"} },
+      { id:"heart_bp", cat:"human_meds", mode:"any_dose_emergency", unit:"mg", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Beta-Blockers / CCB", a:"тиск серце бісопролол амлодипін конкор metoprolol amlodipine lisinopril", n:{ua:"Ліки від тиску та серця",en:"Heart & BP Meds (Beta-blockers)",es:"Fármacos tensión / corazón",de:"Herz- & Blutdruckmittel",fr:"Médicaments tension / cœur"} },
+      { id:"vit_d3", cat:"human_meds", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:5, dogTh:[0.1,0.5,1], catTh:[0.1,0.5,1], proto:"mg_calc_standard", comp:"Cholecalciferol (Vit D3)", a:"вітамін д3 vitamin d3 cholecalciferol", n:{ua:"Вітамін D3 (передозування)",en:"Vitamin D3 Overdose",es:"Sobredosis Vitamina D3",de:"Vitamin D3 Überdosis",fr:"Surdose Vitamine D3"} },
+      { id:"cream_5fu", cat:"human_meds", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"5-Fluorouracil (5-FU)", a:"крем мазь 5-fu efudex fluorouracil", n:{ua:"Крем 5-FU (Фторурацил)",en:"5-FU Skin Cream (Efudex)",es:"Crema 5-FU (Fluorouracilo)",de:"5-FU Hautcreme",fr:"Crème 5-FU (Fluorouracile)"} },
+      { id:"benzos", cat:"human_meds", mode:"any_dose_emergency", unit:"mg", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Benzodiazepines / Sleep Aids", a:"снодійне гідазепам ксанакс xanax valium ambien zolpidem diazepam", n:{ua:"Снодійні та бензодіазепіни",en:"Benzodiazepines & Sleep Aids",es:"Benzodiacepinas / Somníferos",de:"Benzodiazepine / Schlafmittel",fr:"Benzodiazépines / Somnifères"} },
+
+      // VET MEDS (6)
+      { id:"permethrin", cat:"vet_meds", mode:"any_dose_emergency", unit:"ml", mgPerUnit:0, maxVal:0, proto:"cat_toxic_any", comp:"Permethrin / Pyrethroids", a:"перметрин адвантікс барс собачі краплі advatix permethrin spot-on", n:{ua:"Собачі краплі з перметрином (на кота)",en:"Dog Permethrin Spot-On (on Cats)",es:"Pipetas Permetrina (en Gatos)",de:"Hunde-Permethrin (bei Katzen)",fr:"Pipettes Perméthrine (sur Chats)"} },
+      { id:"ivermectin", cat:"vet_meds", mode:"any_dose_emergency", unit:"mg", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Ivermectin (MDR1 Risk)", a:"івермектин колі ауссі mdr1 ivermectin", n:{ua:"Івермектин (ризик порід MDR1)",en:"Ivermectin (MDR1 Breeds)",es:"Ivermectina (Razas MDR1)",de:"Ivermectin (MDR1-Rassen)",fr:"Ivermectine (Races MDR1)"} },
+      { id:"vet_nsaid", cat:"vet_meds", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:500, dogTh:[10,20,40], catTh:[1,2,4], proto:"mg_calc_standard", comp:"Carprofen / Meloxicam", a:"римадил мелоксикам превікокс онсіор rimadyl metacam carprofen meloxicam", n:{ua:"Передозування вет-НПЗЗ (Римадил)",en:"Vet NSAID Overdose (Carprofen)",es:"Sobredosis AINE Vet",de:"Vet-NSAID Überdosis",fr:"Surdose AINS Vet"} },
+      { id:"chew_overdose", cat:"vet_meds", mode:"emergency_protocol", unit:"g", mgPerUnit:0, maxVal:0, proto:"mg_calc_standard", comp:"Flavored Vet Chews", a:"смакові таблетки вітаміни хондропротектор chewable overdose", n:{ua:"Передозування смакових вет-таблеток",en:"Flavored Chewable Overdose",es:"Sobredosis comprimidos saborizados",de:"Überdosis Kau-Tabletten",fr:"Surdose comprimés appétents"} },
+      { id:"amitraz", cat:"vet_meds", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Amitraz (Tick Collar)", a:"амітраз нашийник від кліщів amitraz preventic collar", n:{ua:"Нашийник із амітразом (проковтування)",en:"Amitraz Tick Collar Ingestion",es:"Collar de Amitraz",de:"Amitraz-Zeckenhalsband",fr:"Collier à l'Amitraze"} },
+      { id:"topical_vet", cat:"vet_meds", mode:"emergency_protocol", unit:"g", mgPerUnit:0, maxVal:0, proto:"mg_calc_standard", comp:"Topical Steroids / Antibiotics", a:"вет мазь стероїди антибіотик topical steroids", n:{ua:"Злизування вет-мазей (стероїди)",en:"Topical Steroids / Antibiotics",es:"Cremas vet con esteroides",de:"Vet-Salben (Steroide)",fr:"Pommades vet (Corticoïdes)"} },
+
+      // PLANTS & FUNGI (10)
+      { id:"lilies", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"cat_toxic_any", comp:"Lilium / Hemerocallis", a:"лілія лілії букет lily lilies lirios lilien lys", n:{ua:"Справжні лілії (смертельно котам!)",en:"True Lilies (Lethal to cats!)",es:"Lirios verdaderos (Mortal gatos)",de:"Echte Lilien (Tödlich für Katzen)",fr:"Vrais Lys (Mortel pour chats)"} },
+      { id:"sago_palm", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Cycasin", a:"цикас сагова пальма sago palm cycas", n:{ua:"Сагова пальма (Цикас)",en:"Sago Palm (Cycas)",es:"Palma de sagú (Cycas)",de:"Sagopalme (Cycas)",fr:"Cycas / Sagoutier"} },
+      { id:"oleander", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_no_vomit", comp:"Cardiac Glycosides", a:"олеандр oleander adelfa laurier-rose", n:{ua:"Олеандр",en:"Oleander",es:"Adelfa (Oleander)",de:"Oleander",fr:"Laurier-rose"} },
+      { id:"azalea", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Grayanotoxins", a:"азалія рододендрон azalea rhododendron", n:{ua:"Азалія та Рододендрон",en:"Azalea & Rhododendron",es:"Azalea y Rododendro",de:"Azalee & Rhododendron",fr:"Azalée & Rhododendron"} },
+      { id:"autumn_crocus", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Colchicine", a:"пізньоцвіт колхікум autumn crocus colchicum herbstzeitlose colchique", n:{ua:"Пізньоцвіт осінній",en:"Autumn Crocus (Colchicum)",es:"Cólquico de otoño",de:"Herbstzeitlose",fr:"Colchique d'automne"} },
+      { id:"castor_bean", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Ricin", a:"рицина рицин castor bean ricin rizinus", n:{ua:"Рицина (Насіння рицини)",en:"Castor Bean (Ricin)",es:"Ricino (Semillas)",de:"Rizinus (Wunderbaum)",fr:"Ricin (Graines)"} },
+      { id:"monstera", cat:"plants", mode:"emergency_protocol", unit:"g", mgPerUnit:0, maxVal:0, proto:"mg_calc_standard", comp:"Calcium Oxalates", a:"монстера дифенбахія філодендрон monstera dieffenbachia", n:{ua:"Дифенбахія / Монстера",en:"Dieffenbachia / Monstera",es:"Dieffenbachia / Monstera",de:"Dieffenbachie / Monstera",fr:"Dieffenbachia / Monstera"} },
+      { id:"tulip_daffodil", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Tulipalin / Lycorine", a:"тюльпан нарцис цибулини tulip daffodil bulbs tulipe narzisse", n:{ua:"Цибулини тюльпанів і нарцисів",en:"Tulip & Daffodil Bulbs",es:"Bulbos de tulipán / narciso",de:"Tulpen- & Narzissenzwiebeln",fr:"Bulbes de tulipe / jonquille"} },
+      { id:"yew", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Taxine Alkaloids", a:"тис ягідний yew taxus eibe tejo if", n:{ua:"Тис ягідний (Taxus)",en:"Yew (Taxus)",es:"Tejo (Taxus)",de:"Eibe (Taxus)",fr:"If (Taxus)"} },
+      { id:"wild_mush", cat:"plants", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Amatoxins / Muscarine", a:"дикі гриби поганка мухомор wild mushrooms amanita setas pilze champignons", n:{ua:"Дикі гриби (Поганка / Мухомор)",en:"Wild Mushrooms",es:"Setas silvestres",de:"Wildpilze",fr:"Champignons sauvages"} },
+
+      // HOUSEHOLD & POISONS (11)
+      { id:"antifreeze", cat:"household", mode:"any_dose_emergency", unit:"ml", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Ethylene Glycol", a:"антифриз тосол омивач antifreeze ethylene glycol anticongelante frostschutz antigel", n:{ua:"Антифриз (Етиленгліколь)",en:"Antifreeze (Ethylene Glycol)",es:"Anticongelante",de:"Frostschutzmittel",fr:"Antigel (Éthylène glycol)"} },
+      { id:"rodent_anti", cat:"household", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Anticoagulant Rodenticide", a:"щуряча отрута крисина бродифакум rat poison rodenticide raticida rattengift raticide", n:{ua:"Щуряча отрута (Антикоагулянт)",en:"Anticoagulant Rodenticide",es:"Raticida anticoagulante",de:"Rattengift (Antikoagulans)",fr:"Raticide anticoagulant"} },
+      { id:"bromethalin", cat:"household", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Bromethalin (No Vit K1)", a:"брометалін отрута bromethalin tomcat", n:{ua:"Родентицид Брометалін",en:"Bromethalin Rodenticide",es:"Raticida Brometalina",de:"Bromethalin-Rattengift",fr:"Raticide Brométhaline"} },
+      { id:"chole_bait", cat:"household", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Cholecalciferol Bait", a:"холекальциферол отрута cholecalciferol d-con", n:{ua:"Родентицид Холекальциферол",en:"Cholecalciferol Rodenticide",es:"Raticida Colecalciferol",de:"Cholecalciferol-Rattengift",fr:"Raticide Cholécalciférol"} },
+      { id:"slug_bait", cat:"household", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Metaldehyde", a:"слимаки метальдегід slug snail bait metaldehyde schneckenkorn anti-limaces", n:{ua:"Засіб від слимаків (Метальдегід)",en:"Slug Bait (Metaldehyde)",es:"Veneno caracoles (Metaldehído)",de:"Schneckenkorn (Metaldehyd)",fr:"Anti-limaces (Métaldéhyde)"} },
+      { id:"bleach_caustic", cat:"household", mode:"any_dose_emergency", unit:"ml", mgPerUnit:0, maxVal:0, proto:"er_no_vomit", comp:"Bleach / Caustic Alkalis", a:"хлорка відбілювач кріт доместос bleach lye drain cleaner lejía chlor javel", n:{ua:"Відбілювач / Їдкі луги (Кріт)",en:"Bleach & Caustic Alkalis",es:"Lejía y cáusticos",de:"Bleichmittel & Laugen",fr:"Eau de Javel & Caustiques"} },
+      { id:"laundry_pods", cat:"household", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_no_vomit", comp:"Concentrated Surfactants", a:"капсули для прання порошок laundry pods tide ariel persil", n:{ua:"Капсули для прання",en:"Laundry Pods",es:"Cápsulas de lavadora",de:"Waschmittel-Pods",fr:"Dosettes de lessive"} },
+      { id:"batteries", cat:"household", mode:"any_dose_emergency", unit:"pcs", mgPerUnit:0, maxVal:0, proto:"er_no_vomit", comp:"Alkaline / Lithium Burn", a:"батарейка таблетка button battery pila knopfzelle pile", n:{ua:"Батарейки-таблетки",en:"Button Batteries",es:"Pilas de botón",de:"Knopfzellen-Batterien",fr:"Piles boutons"} },
+      { id:"essential_oils", cat:"household", mode:"any_dose_emergency", unit:"ml", mgPerUnit:0, maxVal:0, proto:"cat_toxic_any", comp:"Tea Tree / Eucalyptus / Phenol", a:"ефірні олії чайне дерево евкаліпт essential oils tea tree aceites ätherische öle huiles essentielles", n:{ua:"Ефірні олії (чайне дерево / евкаліпт)",en:"Essential Oils (Tea Tree / Eucalyptus)",es:"Aceites esenciales",de:"Ätherische Öle (Teebaum / Eukalyptus)",fr:"Huiles essentielles (Arbre à thé)"} },
+      { id:"mothballs", cat:"household", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Naphthalene", a:"нафталін від молі mothballs naphthalene naftalina mottenkugeln naphtaline", n:{ua:"Нафталін (засіб від молі)",en:"Mothballs (Naphthalene)",es:"Bolas de naftalina",de:"Mottenkugeln (Naphthalin)",fr:"Boules antimites (Naphtalène)"} },
+      { id:"heavy_metals", cat:"household", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Lead / Zinc Coins", a:"свинець цинк монети грузило lead zinc coins plomo blei plomb", n:{ua:"Важкі метали (Свинець / Монети з цинку)",en:"Heavy Metals (Lead / Zinc Coins)",es:"Metales pesados (Plomo / Zinc)",de:"Schwermetalle (Blei / Zink)",fr:"Métaux lourds (Plomb / Zinc)"} },
+
+      // SUBSTANCES (4)
+      { id:"cannabis", cat:"substances", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"THC / Edibles", a:"канабіс марихуана thc cannabis weed marijuana", n:{ua:"Канабіс / THC (їстівні)",en:"Cannabis / THC Edibles",es:"Cannabis / THC",de:"Cannabis / THC",fr:"Cannabis / THC"} },
+      { id:"nicotine", cat:"substances", mode:"mg_per_kg", unit:"mg", mgPerUnit:1, maxVal:100, dogTh:[0.5,1,4], catTh:[0.5,1,4], proto:"mg_calc_standard", comp:"Nicotine", a:"нікотин вейп сигарети снюс iqos nicotine vape zyn cigarette", n:{ua:"Нікотин / Вейпи / Снюс",en:"Nicotine / Vapes / Pouches",es:"Nicotina / Vapeadores",de:"Nikotin / Vapes",fr:"Nicotine / Vapoteuses"} },
+      { id:"kratom", cat:"substances", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Mitragynine", a:"кратом kratom", n:{ua:"Кратом (Мітрагінін)",en:"Kratom",es:"Kratom",de:"Kratom",fr:"Kratom"} },
+      { id:"psilocybin", cat:"substances", mode:"any_dose_emergency", unit:"g", mgPerUnit:0, maxVal:0, proto:"er_immediate", comp:"Psilocybin", a:"псилоцибін магічні гриби psilocybin shrooms", n:{ua:"Псилоцибінові гриби",en:"Psilocybin Mushrooms",es:"Hongos psilocibios",de:"Psilocybin-Pilze",fr:"Champignons psilocybes"} },
+
+      // EMERGENCIES / PHYSICAL (8)
+      { id:"heatstroke", cat:"emergencies", mode:"emergency_protocol", unit:"", mgPerUnit:0, maxVal:0, proto:"heatstroke", comp:"Hyperthermia (>40.5°C)", a:"тепловий удар перегрів спека heatstroke golpe de calor hitzschlag coup de chaleur", n:{ua:"Тепловий удар (Перегрів)",en:"Heatstroke (Hyperthermia)",es:"Golpe de calor",de:"Hitzschlag",fr:"Coup de chaleur"} },
+      { id:"hypothermia", cat:"emergencies", mode:"emergency_protocol", unit:"", mgPerUnit:0, maxVal:0, proto:"hypothermia", comp:"Hypothermia (<37°C)", a:"переохолодження обмороження холод hypothermia frostbite unterkühlung hypothermie", n:{ua:"Переохолодження / Обмороження",en:"Hypothermia / Frostbite",es:"Hipotermia",de:"Unterkühlung",fr:"Hypothermie"} },
+      { id:"insect_sting", cat:"emergencies", mode:"emergency_protocol", unit:"", mgPerUnit:0, maxVal:0, proto:"insect_sting", comp:"Anaphylaxis / Sting", a:"оса бджола укус набряк bee wasp sting wespe guêpe", n:{ua:"Укус оси / бджоли (Анафілаксія)",en:"Bee / Wasp Stings",es:"Picaduras de abeja / avispa",de:"Bienen- / Wespenstich",fr:"Piqûre d'abeille / guêpe"} },
+      { id:"tick_babesia", cat:"emergencies", mode:"emergency_protocol", unit:"", mgPerUnit:0, maxVal:0, proto:"tick_babesia", comp:"Babesiosis / Tick", a:"кліщ піроплазмоз бабезіоз tick babesia zecke tique piroplasmose", n:{ua:"Укус кліща / Бабезіоз",en:"Ticks / Babesiosis",es:"Garrapatas / Babesiosis",de:"Zeckenbiss / Babesiose",fr:"Tiques / Piroplasmose"} },
+      { id:"snakebite", cat:"emergencies", mode:"emergency_protocol", unit:"", mgPerUnit:0, maxVal:0, proto:"snakebite", comp:"Venomous Bite", a:"гадюка змія укус viper snake bite víbora schlange vipère", n:{ua:"Укус гадюки / змії",en:"Viper / Snake Bite",es:"Mordedura de víbora",de:"Schlangenbiss (Kreuzotter)",fr:"Morsure de vipère"} },
+      { id:"smoke_co", cat:"emergencies", mode:"emergency_protocol", unit:"", mgPerUnit:0, maxVal:0, proto:"smoke_co", comp:"Smoke / Carbon Monoxide", a:"дим пожежа чадний газ smoke co fire rauch fumée", n:{ua:"Вдихання диму / Чадний газ",en:"Smoke / CO Inhalation",es:"Inhalación de humo / CO",de:"Rauchgas / CO",fr:"Inhalation de fumée / CO"} },
+      { id:"electric_shock", cat:"emergencies", mode:"emergency_protocol", unit:"", mgPerUnit:0, maxVal:0, proto:"electric_shock", comp:"Electrocution", a:"струм кабель дріт опік electric shock cord stromschlag électrocution", n:{ua:"Удар струмом (кабель)",en:"Electric Shock (Cord Bite)",es:"Descarga eléctrica",de:"Stromschlag",fr:"Électrocution"} },
+      { id:"choking", cat:"emergencies", mode:"emergency_protocol", unit:"", mgPerUnit:0, maxVal:0, proto:"choking_foreign", comp:"Airway / Linear Foreign Body", a:"задуха нитка дощик іграшка choking string tinsel faden fil", n:{ua:"Задуха / Нитка (стороннє тіло)",en:"Choking / String Foreign Body",es:"Asfixia / Hilo",de:"Ersticken / Faden",fr:"Étouffement / Fil"} }
+    ];
+
+    /* =========================================================================
+       6. BREEDS DATABASE (60+ DOGS, 40+ CATS) & SEEDED COMMUNITY CASES
+       ========================================================================= */
+    const DOG_BREEDS = [
+      "Mixed / Метис|5-25 kg","Beagle|9-11 kg","Labrador Retriever|25-36 kg","Golden Retriever|25-34 kg","German Shepherd|22-40 kg",
+      "French Bulldog|8-14 kg","Pug|6-8 kg","Yorkshire Terrier|2-3.5 kg","Pomeranian|1.8-3.5 kg","Chihuahua|1.5-3 kg",
+      "Dachshund|4-11 kg","Jack Russell Terrier|5-8 kg","Corgi Pembroke|10-14 kg","Border Collie|14-20 kg","Australian Shepherd|18-30 kg",
+      "Siberian Husky|16-27 kg","Shiba Inu|8-11 kg","Akita Inu|32-50 kg","Rottweiler|35-60 kg","Doberman|32-45 kg",
+      "Boxer|25-32 kg","Cocker Spaniel|12-15 kg","Cavalier King Charles|5-8 kg","Shih Tzu|4-7.5 kg","Maltese|2-4 kg",
+      "Bichon Frise|5-8 kg","Poodle Toy|2-4 kg","Poodle Miniature|5-9 kg","Poodle Standard|20-32 kg","Miniature Schnauzer|5-9 kg",
+      "Giant Schnauzer|30-45 kg","Staffordshire Bull Terrier|11-17 kg","American Staffordshire|22-30 kg","Pit Bull Terrier|14-27 kg",
+      "Bull Terrier|22-32 kg","English Bulldog|18-25 kg","Cane Corso|40-50 kg","Great Dane|45-80 kg","Saint Bernard|55-82 kg",
+      "Bernese Mountain Dog|35-55 kg","Samoyed|16-30 kg","Alaskan Malamute|34-43 kg","Dalmatian|20-32 kg","Weimaraner|25-40 kg",
+      "Vizsla|20-30 kg","Rhodesian Ridgeback|32-40 kg","Belgian Malinois|20-30 kg","Rough Collie|20-34 kg","Shetland Sheepdog|6-12 kg",
+      "West Highland Terrier|7-10 kg","Fox Terrier|7-9 kg","Airedale Terrier|20-29 kg","Boston Terrier|5-11 kg","Papillon|3-5 kg",
+      "Italian Greyhound|3.5-5 kg","Whippet|9-18 kg","Greyhound|27-40 kg","Basenji|9-11 kg","Chow Chow|20-32 kg",
+      "Shar Pei|18-25 kg","Basset Hound|20-29 kg","Spitz Mittel|7-11 kg","Havanese|4-7 kg","Custom / Свій варіант|—"
+    ];
+    const CAT_BREEDS = [
+      "Domestic Shorthair / Метис|3.5-5.5 kg","British Shorthair|4-7 kg","Scottish Fold|3-6 kg","Scottish Straight|3-6 kg",
+      "Maine Coon|5-10 kg","Sphynx|3.5-5.5 kg","Bengal|4-7 kg","Ragdoll|4.5-9 kg","Siamese|3-5 kg","Persian|3.5-5.5 kg",
+      "Exotic Shorthair|3.5-6 kg","Russian Blue|3.5-5.5 kg","Abyssinian|3-5 kg","Norwegian Forest|4-8 kg","Siberian|4.5-8 kg",
+      "Devon Rex|2.5-4.5 kg","Cornish Rex|2.5-4.5 kg","Oriental Shorthair|3-5 kg","Burmese|3.5-5.5 kg","Tonkinese|3-5.5 kg",
+      "Birman|3.5-6 kg","Turkish Angora|3-5 kg","Turkish Van|4-7 kg","Chartreux|3.5-7 kg","Bombay|3-5 kg",
+      "Savannah|5-11 kg","Munchkin|2.5-4 kg","Himalayan|3.5-5.5 kg","Somali|3.5-5 kg","Egyptian Mau|3-5 kg",
+      "Ocicat|4-6.5 kg","American Shorthair|3.5-6.5 kg","American Curl|3-5 kg","Balinese|3-5 kg","Korat|3-4.5 kg",
+      "Selkirk Rex|3.5-7 kg","Peterbald|3-5 kg","Don Sphynx|3.5-6 kg","Manx|3.5-5.5 kg","Singapura|2-3 kg",
+      "Snowshoe|3.5-5.5 kg","Custom / Свій варіант|—"
+    ];
+
+    const SEED_CASES = [
+      { id:"sc1", hid:"dark_choc", sp:"dog", pet:"Bucks (Beagle, 11 kg)", amt:"45 g", out:"out_vet", votes:14, txt:{ ua:"З'їв півплитки 70% шоколаду. За годину почалась тахікардія та тремор. У клініці викликали блювоту і дали сорбент — усе минуло.", en:"Ate half a 70% bar. Tachycardia and mild tremors after 1h. Vet induced vomiting + charcoal; full recovery.", es:"Comió media tableta al 70%. Taquicardia a la hora. El vet indujo vómito y carbón activo.", de:"Halbe Tafel 70% gefressen. Herzrasen nach 1h. Tierarzt löste Erbrechen aus, alles gut.", fr:"A mangé une demi-tablette 70%. Tachycardie après 1h. Vétérinaire + charbon, rétabli." } },
+      { id:"sc2", hid:"lilies", sp:"cat", pet:"Milo (British, 4.6 kg)", amt:"Pollen", out:"out_hosp", votes:21, txt:{ ua:"Понюхав букет лілій, пилок був на носі. Поїхали в стаціонар одразу — 48 год крапельниць врятували нирки!", en:"Got lily pollen on nose. Went to ER immediately — 48h IV fluids saved his kidneys!", es:"Polen de lirio en la nariz. 48h de fluidos IV en clínica salvaron sus riñones.", de:"Lilienpollen auf der Nase. Sofort 48h Infusion in der Klinik retteten die Nieren.", fr:"Pollen de lys sur le nez. 48h de perfusion aux urgences ont sauvé ses reins !" } },
+      { id:"sc3", hid:"ibuprofen", sp:"dog", pet:"Lola (Corgi, 12 kg)", amt:"200 mg", out:"out_vet", votes:9, txt:{ ua:"Схопила таблетку Нурофену з підлоги. Поїхали в клініку за 30 хв, призначили гастропротектори на 5 днів.", en:"Grabbed a 200mg pill off the floor. Vet treated within 30m + 5 days of GI protectants.", es:"Comió una pastilla de 200mg. Tratada en 30 min con protectores gástricos.", de:"200mg Tablette geschluckt. Nach 30 Min beim Tierarzt + Magenschutz.", fr:"A avalé 200mg. Soignée en 30 min avec pansement gastrique." } },
+      { id:"sc4", hid:"grapes", sp:"dog", pet:"Rex (Labrador, 28 kg)", amt:"6 pcs", out:"out_vet", votes:11, txt:{ ua:"З'їв 6 виноградин. Одразу промили шлунок у клініці, аналізи нирок через 48 год у нормі.", en:"Ate 6 grapes. Immediate decontamination at vet; 48h kidney bloodwork stayed normal.", es:"Comió 6 uvas. Descontaminación inmediata; analítica renal normal a las 48h.", de:"6 Trauben gefressen. Sofortige Entgiftung, Nierenwerte nach 48h normal.", fr:"A mangé 6 raisins. Décontamination rapide ; bilan rénal normal à 48h." } },
+      { id:"sc5", hid:"paracetamol", sp:"cat", pet:"Luna (Shorthair, 3.8 kg)", amt:"1/4 tab", out:"out_hosp", votes:17, txt:{ ua:"Власник дав чверть таблетки від температури. За 3 год ясна стали синюшними — врятував антидот NAC у клініці.", en:"Given 1/4 pill by mistake. Blue-brown gums in 3h — saved by NAC antidote in ER.", es:"Dieron 1/4 pastilla por error. Encías oscuras en 3h — salvada con antídoto NAC.", de:"Versehentlich 1/4 Tablette gegeben. Nach 3h dunkles Zahnfleisch — NAC-Gegenmittel rettete sie.", fr:"1/4 comprimé donné par erreur. Gencives sombres en 3h — sauvée par antidote NAC." } },
+      { id:"sc6", hid:"xylitol", sp:"dog", pet:"Toby (Jack Russell, 7 kg)", amt:"2 gums", out:"out_hosp", votes:12, txt:{ ua:"Розжував 2 жуйки без цукру. Цукор впав за 40 хв, ставили крапельницю з глюкозою в стаціонарі.", en:"Chewed 2 sugar-free gums. Blood sugar crashed in 40m; needed IV dextrose overnight.", es:"Masticó 2 chicles sin azúcar. Hipoglucemia en 40m; requirió dextrosa IV.", de:"2 zuckerfreie Kaugummis. Blutzuckerabfall nach 40 Min, Glukose-Infusion nötig.", fr:"A mâché 2 chewing-gums sans sucre. Hypoglycémie en 40 min, perfusion de glucose." } }
+    ];
+
+    /* =========================================================================
+       7. STATE MANAGEMENT
+       ========================================================================= */
+    function offsetDate(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function defaultState() {
+      return {
+        lang: "ua",
+        theme: "obsidian",
+        units: "metric", // metric (kg/g) | imperial (lb/oz)
+        activeTab: "triage",
+        activePetId: "p_bucks",
+        recentToxins: [],
+        userCases: [],
+        helpfulIds: [],
+        savedPlaces: [],
+        lastLoc: null,
+        rabiesDate: offsetDate(-45),
+        borderChecks: { chip: true, rabies: true, blood: false, wait: false, cert: false },
+        pets: [
+          {
+            id: "p_bucks", name: "Bucks", species: "dog", breed: "Beagle", weightKg: 11.4,
+            microchip: "900115000482910", allergies: "Chicken", meds: "", photo: "",
+            records: [
+              { id: "r1", type: "rabies", date: offsetDate(-200), nextDue: offsetDate(165) },
+              { id: "r2", type: "ticks", date: offsetDate(-18), nextDue: offsetDate(12) }
+            ]
+          },
+          {
+            id: "p_milo", name: "Milo", species: "cat", breed: "British Shorthair", weightKg: 4.6,
+            microchip: "900115000991204", allergies: "", meds: "", photo: "",
+            records: [
+              { id: "r3", type: "rabies", date: offsetDate(-375), nextDue: offsetDate(-10) },
+              { id: "r4", type: "worms", date: offsetDate(-40), nextDue: offsetDate(50) }
+            ]
+          }
+        ]
+      };
+    }
+
+    const STORAGE_KEY = "vetcore_v4_state";
+    function loadState() {
+      try {
+        const raw = safeStorage.get(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const p = JSON.parse(raw);
+        return Object.assign(defaultState(), p);
+      } catch (e) {
+        return defaultState();
+      }
+    }
+    let state = loadState();
+    function saveState() { safeStorage.set(STORAGE_KEY, JSON.stringify(state)); }
+
+    const ui = {
+      q: "", searching: false, cat: "all",
+      nearbyCat: "clinic", nearby247: false, nearbyRad: 10, nearbyCity: "",
+      nearbyLoading: false, nearbyErr: "", nearbyRes: [],
+      caseFilter: "all", breedQ: "", tempPhoto: ""
+    };
+
+    const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+    const getPet = () => state.pets.find(p => p.id === state.activePetId) || state.pets[0];
+    const fmtWeight = (kg) => state.units === "imperial" ? (kg * 2.20462).toFixed(1) + " lb" : Number(kg).toFixed(1) + " kg";
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return 999;
+      const now = new Date(); now.setHours(0,0,0,0);
+      const target = new Date(dateStr + "T00:00:00");
+      return Math.round((target - now) / 86400000);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    /* =========================================================================
+       8. SMART STATUS & TOP-4 SPECIES CHIPS
+       ========================================================================= */
+    function resolveSmartStatus(pet) {
+      let overdue = null, dueSoon = null;
+      (pet.records || []).forEach(r => {
+        const d = daysUntil(r.nextDue);
+        if (d < 0 && (!overdue || d < overdue.d)) overdue = { rec: r, d };
+        else if (d >= 0 && d <= 30 && (!dueSoon || d < dueSoon.d)) dueSoon = { rec: r, d };
+      });
+      if (overdue) {
+        return {
+          cls: "st-er",
+          title: t("t_" + overdue.rec.type) + " — " + t("st_overdue"),
+          sub: `${overdue.d} ${t("st_days")} (${overdue.rec.nextDue})`,
+          action: () => setTab("passport")
+        };
+      }
+      if (dueSoon) {
+        return {
+          cls: "st-warn",
+          title: t("t_" + dueSoon.rec.type) + " — " + t("st_due"),
+          sub: `+${dueSoon.d} ${t("st_days")} (${dueSoon.rec.nextDue})`,
+          action: () => setTab("passport")
+        };
+      }
+      const m = new Date().getMonth();
+      if (m >= 2 && m <= 9) {
+        return {
+          cls: "st-warn",
+          title: pet.species === "cat" ? t("st_season_cat") : t("st_season_dog"),
+          sub: t("tab_triage"),
+          action: () => openHazardModal(pet.species === "cat" ? "lilies" : "tick_babesia")
+        };
+      }
+      return {
+        cls: "st-safe",
+        title: t("st_ok"),
+        sub: t("st_pdf"),
+        action: () => openEmergencyCard()
+      };
+    }
+
+    function getTop4Hazards(species) {
+      const base = species === "cat"
+        ? ["lilies", "paracetamol", "onion_garlic", "essential_oils"]
+        : ["dark_choc", "ibuprofen", "grapes", "xylitol"];
+      if (state.recentToxins && state.recentToxins.length) {
+        const recent = state.recentToxins[0];
+        if (!base.includes(recent) && HAZARDS.some(h => h.id === recent)) {
+          base[3] = recent;
+        }
+      }
+      return base.map(id => HAZARDS.find(h => h.id === id)).filter(Boolean);
+    }
+
+    /* =========================================================================
+       9. CHROME RENDER (HEADER & BOTTOM NAV)
+       ========================================================================= */
+    function renderChrome() {
+      const pet = getPet();
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.documentElement.setAttribute("data-species", pet ? pet.species : "dog");
+
+      document.getElementById("app-header").innerHTML = `
+        <div class="header-top">
+          <div class="brand">
+            <span class="brand-dot"></span>
+            <span>VETCORE</span>
+            <span class="offline-pill">${esc(t("offline"))}</span>
+          </div>
+          <select class="lang-select" onchange="setLang(this.value)" aria-label="Language">
+            ${["ua","en","es","de","fr"].map(l => `<option value="${l}" ${state.lang===l?"selected":""}>${l.toUpperCase()}</option>`).join("")}
+          </select>
+        </div>
+        <div class="theme-pills">
+          ${["obsidian","playful","clinical"].map(th => `
+            <button class="theme-pill ${state.theme===th?"active":""}" onclick="setTheme('${th}')">${esc(t("th_"+th))}</button>
+          `).join("")}
+        </div>
+      `;
+
+      const tabs = [
+        { id:"triage", ico:ICO.triage, lbl:t("tab_triage") },
+        { id:"passport", ico:ICO.passport, lbl:t("tab_passport") },
+        { id:"nearby", ico:ICO.nearby, lbl:t("tab_nearby") },
+        { id:"border", ico:ICO.border, lbl:t("tab_border") },
+        { id:"settings", ico:ICO.settings, lbl:t("tab_settings") }
+      ];
+      document.getElementById("bottom-nav").innerHTML = tabs.map(tb => `
+        <button class="nav-btn ${state.activeTab===tb.id?"active":""}" onclick="setTab('${tb.id}')">
+          ${tb.ico}<span>${esc(tb.lbl)}</span>
+        </button>
+      `).join("");
+    }
+
+    function setLang(l) { state.lang = l; saveState(); renderApp(); }
+    function setTheme(th) { state.theme = th; saveState(); renderApp(); }
+    function setTab(tb) { state.activeTab = tb; ui.searching = false; saveState(); renderApp(); document.getElementById("main-content").scrollTop = 0; }
+    function selectPet(id) { state.activePetId = id; saveState(); renderApp(); }
+
+    /* =========================================================================
+       10. TAB 1: HYBRID TRIAGE HOME SCREEN
+       ========================================================================= */
+    function petAvatarHtml(pet, size = 44) {
+      if (pet.photo) return `<div class="pet-avatar" style="width:${size}px;height:${size}px;"><img src="${pet.photo}" alt="${esc(pet.name)}" /></div>`;
+      return `<div class="pet-avatar" style="width:${size}px;height:${size}px;">${pet.species === "cat" ? ICO.catSvg : ICO.dogSvg}</div>`;
+    }
+
+    function getFilteredHazards() {
+      const q = ui.q.trim().toLowerCase();
+      return HAZARDS.filter(h => {
+        if (ui.cat !== "all" && h.cat !== ui.cat) return false;
+        if (!q) return true;
+        if (h.comp.toLowerCase().includes(q) || h.a.toLowerCase().includes(q)) return true;
+        return Object.values(h.n).some(title => title.toLowerCase().includes(q));
+      });
+    }
+
+    function renderHazardListHtml() {
+      const pet = getPet();
+      const list = getFilteredHazards();
+      if (!list.length) return `<div class="card muted" style="text-align:center;padding:24px;">${esc(t("no_results"))}</div>`;
+      return list.map(h => {
+        const title = h.n[state.lang] || h.n.en;
+        const isCatEr = pet.species === "cat" && h.proto === "cat_toxic_any";
+        let cls = "hr-calc", badge = `<span class="badge b-monitor">mg/kg</span>`;
+        if (h.mode === "any_dose_emergency" || isCatEr) { cls = "hr-er"; badge = `<span class="badge b-er">${esc(t("risk_er"))}</span>`; }
+        else if (h.mode === "emergency_protocol") { cls = "hr-urgent"; badge = `<span class="badge b-urgent">${esc(t("cat_emergencies"))}</span>`; }
+        return `
+          <button class="hazard-row ${cls}" onclick="openHazardModal('${h.id}')">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;font-size:13.5px;" class="truncate">${esc(title)}</div>
+              <div class="muted truncate" style="font-size:11.5px;">${esc(h.comp)}</div>
+            </div>
+            ${badge}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderTriageTab() {
+      const pet = getPet();
+      const smart = resolveSmartStatus(pet);
+      const top4 = getTop4Hazards(pet.species);
+      const cats = ["all","food","human_meds","vet_meds","plants","household","substances","emergencies"];
+
+      const petBar = `
+        <div class="pet-bar">
+          <div onclick="openPetModal('${pet.id}')" style="cursor:pointer;">${petAvatarHtml(pet, 44)}</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;font-size:15px;" class="truncate">${esc(pet.name)}</div>
+            <div class="muted truncate" style="font-size:11.5px;">${esc(pet.breed)} · <span class="mono">${fmtWeight(pet.weightKg)}</span></div>
+          </div>
+          <div class="pet-switcher">
+            ${state.pets.map(p => `<button class="pet-pill ${p.id===pet.id?"active":""}" onclick="selectPet('${p.id}')">${esc(p.name)}</button>`).join("")}
+            <button class="pet-pill" onclick="openPetModal(null)" title="${esc(t("add_pet"))}">+</button>
+          </div>
+        </div>
+      `;
+
+      const searchBar = `
+        <div class="search-wrap">
+          <span class="search-icon">${ICO.search}</span>
+          <input id="triage-search" class="search-input" type="text" value="${esc(ui.q)}"
+            placeholder="${esc(t("search_ph"))}"
+            onfocus="setSearching(true)"
+            onblur="setTimeout(()=>{if(!ui.q)setSearching(false)},160)"
+            oninput="onTriageSearch(this.value)" />
+          <button id="search-clear-btn" class="search-clear ${ui.q?"show":""}" onclick="clearTriageSearch()">✕</button>
+        </div>
+      `;
+
+      const headerBlock = state.theme === "clinical"
+        ? `<div class="clinical-band">${petBar}${searchBar}</div>`
+        : `${petBar}${searchBar}`;
+
+      window._smartAction = smart.action;
+
+      return `
+        <div id="triage-view" class="${ui.searching || ui.q ? "is-searching" : ""}">
+          ${headerBlock}
+          <div class="collapsible-zone">
+            <div class="smart-strip ${smart.cls}" onclick="window._smartAction && window._smartAction()">
+              <div style="min-width:0;">
+                <div style="font-weight:800;font-size:13px;" class="truncate">${esc(smart.title)}</div>
+                <div class="muted mono" style="font-size:11.5px;">${esc(smart.sub)}</div>
+              </div>
+              <span style="font-weight:800;font-size:16px;">›</span>
+            </div>
+
+            <div class="section-title">${esc(t("quick_title"))}</div>
+            <div class="quick-grid">
+              ${top4.map(h => {
+                const dotColor = h.mode === "any_dose_emergency" ? "var(--er)" : "var(--monitor)";
+                return `
+                  <button class="quick-chip" onclick="openHazardModal('${h.id}')">
+                    <span class="quick-dot" style="background:${dotColor};"></span>
+                    <span style="font-size:12.5px;font-weight:700;line-height:1.2;" class="truncate">${esc(h.n[state.lang] || h.n.en)}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="chip-row" style="margin-bottom:10px;">
+            ${cats.map(c => `<button class="chip ${ui.cat===c?"active":""}" onclick="setHazardCat('${c}')">${esc(t("cat_"+c))}</button>`).join("")}
+          </div>
+
+          <div id="triage-list" class="stack">${renderHazardListHtml()}</div>
+        </div>
+      `;
+    }
+
+    function setSearching(flag) {
+      ui.searching = flag;
+      const v = document.getElementById("triage-view");
+      if (v) v.classList.toggle("is-searching", ui.searching || !!ui.q);
+    }
+    function onTriageSearch(val) {
+      ui.q = val;
+      setSearching(true);
+      const clr = document.getElementById("search-clear-btn");
+      if (clr) clr.classList.toggle("show", !!val);
+      const listEl = document.getElementById("triage-list");
+      if (listEl) listEl.innerHTML = renderHazardListHtml();
+    }
+    function clearTriageSearch() {
+      ui.q = ""; ui.searching = false;
+      const inp = document.getElementById("triage-search");
+      if (inp) { inp.value = ""; inp.blur(); }
+      onTriageSearch("");
+      setSearching(false);
+    }
+    function setHazardCat(c) {
+      ui.cat = c;
+      renderApp();
+    }
+
+    /* =========================================================================
+       11. TRIAGE CALCULATOR MODAL + REAL OWNER CASES
+       ========================================================================= */
+    let activeHazardId = null;
+    let calcAmount = 25;
+
+    function openHazardModal(id) {
+      const h = HAZARDS.find(x => x.id === id);
+      if (!h) return;
+      activeHazardId = id;
+      // Save to recent
+      state.recentToxins = [id, ...(state.recentToxins || []).filter(x => x !== id)].slice(0, 5);
+      saveState();
+
+      calcAmount = h.maxVal ? Math.round(h.maxVal * 0.2) : 0;
+      const pet = getPet();
+      const title = h.n[state.lang] || h.n.en;
+      const proto = PROTOCOLS[h.proto][state.lang] || PROTOCOLS[h.proto].en;
+      const isCalc = h.mode === "mg_per_kg" && !(pet.species === "cat" && h.proto === "cat_toxic_any");
+
+      const calcControls = isCalc ? `
+        <div class="card" style="margin-bottom:12px;">
+          <div class="between" style="margin-bottom:6px;">
+            <span class="label" style="margin:0;">${esc(t("amount_lbl"))} (${esc(h.unit)})</span>
+            <span class="mono" style="font-size:12px;color:var(--accent);">${esc(pet.name)} · ${fmtWeight(pet.weightKg)}</span>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="calc-num" class="input mono" type="number" min="0" max="${h.maxVal*2}" step="${h.maxVal<=10?0.1:1}" value="${calcAmount}" oninput="updateCalc(this.value)" style="width:100px;font-weight:800;" />
+            <input id="calc-rng" type="range" min="0" max="${h.maxVal}" step="${h.maxVal<=10?0.1:1}" value="${calcAmount}" oninput="updateCalc(this.value)" style="flex:1;accent-color:var(--accent);" />
+          </div>
+        </div>
+      ` : "";
+
+      const bodyHtml = `
+        <div class="muted mono" style="font-size:11.5px;margin-bottom:10px;">${esc(h.comp)}</div>
+        ${calcControls}
+        <div id="verdict-box">${buildVerdictHtml(h, pet, calcAmount)}</div>
+
+        <div class="card" style="margin-bottom:10px;">
+          <div class="section-title" style="color:var(--safe);">${esc(t("do_now"))}</div>
+          <ul style="margin:0;padding-left:18px;font-size:13px;">${proto.d.map(x => `<li style="margin-bottom:4px;">${esc(x)}</li>`).join("")}</ul>
+        </div>
+        <div class="card" style="margin-bottom:12px;">
+          <div class="section-title" style="color:var(--er);">${esc(t("do_not"))}</div>
+          <ul style="margin:0;padding-left:18px;font-size:13px;">${proto.n.map(x => `<li style="margin-bottom:4px;">${esc(x)}</li>`).join("")}</ul>
+        </div>
+
+        <div id="cases-box">${renderCasesHtml(id)}</div>
+        <p class="muted" style="font-size:11px;margin:12px 0 0;text-align:center;">${esc(t("disclaimer"))}</p>
+      `;
+      openModal(title, bodyHtml);
+    }
+
+    function updateCalc(val) {
+      calcAmount = Math.max(0, parseFloat(val) || 0);
+      const num = document.getElementById("calc-num");
+      const rng = document.getElementById("calc-rng");
+      if (num && document.activeElement !== num) num.value = calcAmount;
+      if (rng && document.activeElement !== rng) rng.value = calcAmount;
+      const h = HAZARDS.find(x => x.id === activeHazardId);
+      const box = document.getElementById("verdict-box");
+      if (h && box) box.innerHTML = buildVerdictHtml(h, getPet(), calcAmount);
+    }
+
+    function buildVerdictHtml(h, pet, amt) {
+      const vetBtn = `<button class="btn btn-danger btn-sm btn-full" style="margin-top:10px;" onclick="closeModal();setTab('nearby')">${esc(t("find_vet"))}</button>`;
+      if (h.mode === "any_dose_emergency" || (pet.species === "cat" && h.proto === "cat_toxic_any")) {
+        return `<div class="card" style="background:var(--er-bg);border-color:var(--er-bd);margin-bottom:12px;">
+          <div style="font-weight:800;color:var(--er);font-size:14px;">⚠ ${esc(t("risk_er"))}</div>
+          ${vetBtn}
+        </div>`;
+      }
+      if (h.mode === "emergency_protocol") {
+        return `<div class="card" style="background:var(--urgent-bg);border-color:var(--urgent-bd);margin-bottom:12px;">
+          <div style="font-weight:800;color:var(--urgent);font-size:14px;">⚠ ${esc(t("risk_urgent"))}</div>
+          ${vetBtn}
+        </div>`;
+      }
+      const th = pet.species === "cat" ? h.catTh : h.dogTh;
+      const dose = pet.weightKg > 0 ? (amt * h.mgPerUnit) / pet.weightKg : 0;
+      let lvl = 0, bCls = "safe", lbl = t("risk_safe");
+      if (dose >= th[2]) { lvl = 3; bCls = "er"; lbl = t("risk_er"); }
+      else if (dose >= th[1]) { lvl = 2; bCls = "urgent"; lbl = t("risk_urgent"); }
+      else if (dose >= th[0]) { lvl = 1; bCls = "monitor"; lbl = t("risk_monitor"); }
+
+      const doseTxt = dose >= 1000 ? (dose/1000).toFixed(2) + " g/kg" : dose.toFixed(1) + " mg/kg";
+      const segs = [
+        lvl > 0 ? 100 : Math.min(100, (dose / th[0]) * 100),
+        lvl > 1 ? 100 : (lvl === 1 ? ((dose - th[0]) / Math.max(0.01, th[1] - th[0])) * 100 : 0),
+        lvl > 2 ? 100 : (lvl === 2 ? ((dose - th[1]) / Math.max(0.01, th[2] - th[1])) * 100 : 0),
+        lvl === 3 ? 100 : 0
+      ];
+      return `
+        <div class="card" style="background:var(--${bCls}-bg);border-color:var(--${bCls}-bd);margin-bottom:12px;">
+          <div class="between">
+            <strong style="color:var(--${bCls});">${esc(lbl)}</strong>
+            <span class="mono" style="font-weight:800;">${esc(t("dose_lbl"))}: ${doseTxt}</span>
+          </div>
+          <div class="gauge">
+            <div class="gauge-seg"><div class="gauge-fill" style="width:${segs[0]}%;background:var(--safe);"></div></div>
+            <div class="gauge-seg"><div class="gauge-fill" style="width:${segs[1]}%;background:var(--monitor);"></div></div>
+            <div class="gauge-seg"><div class="gauge-fill" style="width:${segs[2]}%;background:var(--urgent);"></div></div>
+            <div class="gauge-seg"><div class="gauge-fill" style="width:${segs[3]}%;background:var(--er);"></div></div>
+          </div>
+          ${lvl >= 2 ? vetBtn : ""}
+        </div>
+      `;
+    }
+
+    function renderCasesHtml(hid) {
+      const pet = getPet();
+      const all = [...(state.userCases || []), ...SEED_CASES].filter(c => c.hid === hid);
+      const filtered = all.filter(c => {
+        if (ui.caseFilter === "mine") return c.sp === pet.species;
+        if (ui.caseFilter === "dog" || ui.caseFilter === "cat") return c.sp === ui.caseFilter;
+        return true;
+      });
+      return `
+        <div class="between" style="margin-bottom:8px;">
+          <span class="section-title" style="margin:0;">${esc(t("cases_title"))} (${filtered.length})</span>
+          <button class="btn btn-secondary btn-sm" onclick="toggleCaseForm()">${esc(t("add_case"))}</button>
+        </div>
+        <div class="chip-row" style="margin-bottom:8px;">
+          ${[["all",t("case_all")],["mine",t("case_mine")],["dog",t("dog")],["cat",t("cat")]].map(([k,l]) =>
+            `<button class="chip ${ui.caseFilter===k?"active":""}" style="padding:4px 10px;font-size:11px;" onclick="setCaseFilter('${k}')">${esc(l)}</button>`
+          ).join("")}
+        </div>
+        <form id="case-form" style="display:none;margin-bottom:10px;" class="card stack" onsubmit="submitOwnerCase(event)">
+          <div>
+            <label class="label">${esc(t("case_out"))}</label>
+            <select id="cf-out" class="select">
+              <option value="out_ok">${esc(t("out_ok"))}</option>
+              <option value="out_vet">${esc(t("out_vet"))}</option>
+              <option value="out_hosp">${esc(t("out_hosp"))}</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">${esc(t("case_symp"))}</label>
+            <textarea id="cf-txt" class="textarea" rows="2" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">${esc(t("save"))}</button>
+        </form>
+        <div class="stack">
+          ${filtered.map(c => {
+            const voted = (state.helpfulIds || []).includes(c.id);
+            const text = typeof c.txt === "string" ? c.txt : (c.txt[state.lang] || c.txt.en);
+            return `
+              <div class="card" style="padding:11px;">
+                <div class="between" style="margin-bottom:4px;">
+                  <strong style="font-size:12.5px;">${esc(c.pet)}</strong>
+                  <span class="badge b-neutral">${esc(t(c.out))}</span>
+                </div>
+                <p style="margin:0 0 8px;font-size:12.5px;">${esc(text)}</p>
+                <div class="between">
+                  <span class="muted mono" style="font-size:11px;">${esc(c.amt || "")}</span>
+                  <button class="btn btn-secondary btn-sm" style="padding:4px 9px;font-size:11px;${voted?"border-color:var(--accent);color:var(--accent);":""}" onclick="voteCase('${c.id}')">👍 ${esc(t("helpful"))} (${(c.votes||0)+(voted?1:0)})</button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function setCaseFilter(f) {
+      ui.caseFilter = f;
+      const box = document.getElementById("cases-box");
+      if (box && activeHazardId) box.innerHTML = renderCasesHtml(activeHazardId);
+    }
+    function toggleCaseForm() {
+      const f = document.getElementById("case-form");
+      if (f) f.style.display = f.style.display === "none" ? "flex" : "none";
+    }
+    function submitOwnerCase(e) {
+      e.preventDefault();
+      const pet = getPet();
+      const h = HAZARDS.find(x => x.id === activeHazardId);
+      state.userCases.unshift({
+        id: "uc_" + Date.now(),
+        hid: activeHazardId,
+        sp: pet.species,
+        pet: `${pet.name} (${pet.breed}, ${fmtWeight(pet.weightKg)})`,
+        amt: calcAmount ? `${calcAmount} ${h ? h.unit : ""}` : "",
+        out: document.getElementById("cf-out").value,
+        txt: document.getElementById("cf-txt").value.trim(),
+        votes: 0
+      });
+      saveState();
+      showToast(t("toast_saved"));
+      const box = document.getElementById("cases-box");
+      if (box) box.innerHTML = renderCasesHtml(activeHazardId);
+    }
+    function voteCase(id) {
+      if (!state.helpfulIds) state.helpfulIds = [];
+      if (state.helpfulIds.includes(id)) state.helpfulIds = state.helpfulIds.filter(x => x !== id);
+      else state.helpfulIds.push(id);
+      saveState();
+      const box = document.getElementById("cases-box");
+      if (box && activeHazardId) box.innerHTML = renderCasesHtml(activeHazardId);
+    }
+
+    /* =========================================================================
+       12. TAB 2: PASSPORT + PHOTO COMPRESSION + BREEDS + EMERGENCY PDF
+       ========================================================================= */
+    function renderPassportTab() {
+      const pet = getPet();
+      return `
+        <div class="stack">
+          <div class="between">
+            <div class="row" style="overflow-x:auto;">
+              ${state.pets.map(p => `<button class="pet-pill ${p.id===pet.id?"active":""}" onclick="selectPet('${p.id}')">${esc(p.name)}</button>`).join("")}
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openPetModal(null)">${esc(t("add_pet"))}</button>
+          </div>
+
+          <div class="card">
+            <div class="row" style="margin-bottom:12px;">
+              <div onclick="openPetModal('${pet.id}')" style="cursor:pointer;">${petAvatarHtml(pet, 60)}</div>
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:18px;font-weight:800;">${esc(pet.name)}</div>
+                <div class="muted" style="font-size:12.5px;">${esc(t(pet.species))} · ${esc(pet.breed)}</div>
+                <div class="mono" style="font-size:13px;font-weight:700;color:var(--accent);margin-top:2px;">${fmtWeight(pet.weightKg)}</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="openPetModal('${pet.id}')">${esc(t("edit"))}</button>
+            </div>
+
+            ${pet.microchip ? `
+              <button class="between" style="width:100%;padding:9px 11px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:8px;" onclick="copyText('${esc(pet.microchip)}')">
+                <span class="muted" style="font-size:11.5px;">${esc(t("pet_chip"))}</span>
+                <span class="mono" style="font-weight:700;font-size:12.5px;">${esc(pet.microchip)} 📋</span>
+              </button>
+            ` : ""}
+            <div style="font-size:12.5px;margin-bottom:4px;"><strong>${esc(t("pet_allergies"))}:</strong> ${esc(pet.allergies || "—")}</div>
+            <div style="font-size:12.5px;margin-bottom:12px;"><strong>${esc(t("pet_meds"))}:</strong> ${esc(pet.meds || "—")}</div>
+
+            <button class="btn btn-primary btn-full" onclick="openEmergencyCard()">📄 ${esc(t("pdf_title"))}</button>
+          </div>
+
+          <div class="between" style="margin-top:4px;">
+            <span class="section-title" style="margin:0;">${esc(t("records_title"))}</span>
+            <button class="btn btn-secondary btn-sm" onclick="openRecordModal()">${esc(t("add_rec"))}</button>
+          </div>
+          <div class="stack">
+            ${(pet.records || []).map(r => {
+              const d = daysUntil(r.nextDue);
+              const b = d < 0 ? `<span class="badge b-er">${esc(t("st_overdue"))} (${d}${esc(t("st_days"))})</span>`
+                : (d <= 30 ? `<span class="badge b-monitor">${esc(t("st_due"))} (+${d}${esc(t("st_days"))})</span>`
+                : `<span class="badge b-safe">OK (+${d}${esc(t("st_days"))})</span>`);
+              return `
+                <div class="card between" style="padding:11px 12px;">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">${esc(t("t_"+r.type))}</div>
+                    <div class="muted mono" style="font-size:11px;">${esc(r.date)} → ${esc(r.nextDue)}</div>
+                  </div>
+                  <div class="row">
+                    ${b}
+                    <button class="btn btn-secondary btn-sm" style="padding:5px 8px;" onclick="deleteRecord('${r.id}')">✕</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function copyText(txt) {
+      const ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast(t("copy_chip")); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function openPetModal(petId) {
+      const pet = petId ? state.pets.find(p => p.id === petId) : null;
+      ui.tempPhoto = pet ? (pet.photo || "") : "";
+      ui.breedQ = pet ? pet.breed : "";
+      const sp = pet ? pet.species : "dog";
+
+      openModal(pet ? t("edit_pet") : t("add_pet"), `
+        <form class="stack" onsubmit="savePetForm(event, '${petId || ""}')">
+          <div class="row">
+            <div id="pet-photo-preview">${ui.tempPhoto ? `<img src="${ui.tempPhoto}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;"/>` : `<div class="pet-avatar" style="width:56px;height:56px;">${sp==="cat"?ICO.catSvg:ICO.dogSvg}</div>`}</div>
+            <div class="stack" style="gap:6px;flex:1;">
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                📷 ${esc(t("photo_upload"))}
+                <input type="file" accept="image/*" style="display:none;" onchange="handlePhotoUpload(this)" />
+              </label>
+              ${ui.tempPhoto ? `<button type="button" class="btn btn-danger btn-sm" onclick="clearTempPhoto()">${esc(t("photo_clear"))}</button>` : ""}
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div><label class="label">${esc(t("pet_name"))} *</label><input id="pf-name" class="input" required value="${esc(pet?pet.name:"")}" /></div>
+            <div>
+              <label class="label">${esc(t("pet_species"))}</label>
+              <select id="pf-sp" class="select" onchange="refreshBreedList()">
+                <option value="dog" ${sp==="dog"?"selected":""}>${esc(t("dog"))}</option>
+                <option value="cat" ${sp==="cat"?"selected":""}>${esc(t("cat"))}</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="label">${esc(t("pet_breed"))}</label>
+            <input id="pf-breed" class="input" value="${esc(ui.breedQ)}" oninput="ui.breedQ=this.value;refreshBreedList()" autocomplete="off" />
+            <div id="breed-list" class="breed-list"></div>
+          </div>
+
+          <div class="grid-2">
+            <div><label class="label">${esc(t("pet_weight"))} (kg) *</label><input id="pf-wt" class="input mono" type="number" step="0.1" min="0.2" required value="${pet?pet.weightKg:5}" /></div>
+            <div><label class="label">${esc(t("pet_chip"))}</label><input id="pf-chip" class="input mono" value="${esc(pet?pet.microchip:"")}" /></div>
+          </div>
+          <div><label class="label">${esc(t("pet_allergies"))}</label><input id="pf-alg" class="input" value="${esc(pet?pet.allergies:"")}" /></div>
+          <div><label class="label">${esc(t("pet_meds"))}</label><input id="pf-med" class="input" value="${esc(pet?pet.meds:"")}" /></div>
+
+          <div class="grid-2" style="margin-top:6px;">
+            ${pet && state.pets.length > 1 ? `<button type="button" class="btn btn-danger" onclick="deletePet('${pet.id}')">${esc(t("delete"))}</button>` : `<button type="button" class="btn btn-secondary" onclick="closeModal()">${esc(t("cancel"))}</button>`}
+            <button type="submit" class="btn btn-primary">${esc(t("save"))}</button>
+          </div>
+        </form>
+      `);
+      refreshBreedList();
+    }
+
+    function refreshBreedList() {
+      const sp = document.getElementById("pf-sp").value;
+      const q = (ui.breedQ || "").toLowerCase();
+      const src = sp === "cat" ? CAT_BREEDS : DOG_BREEDS;
+      const matches = src.filter(b => b.toLowerCase().includes(q)).slice(0, 25);
+      const box = document.getElementById("breed-list");
+      if (!box) return;
+      box.innerHTML = matches.map(item => {
+        const [name, wt] = item.split("|");
+        return `<button type="button" class="breed-item" onclick="pickBreed('${esc(name)}')"><span>${esc(name)}</span><span class="muted mono" style="font-size:11px;">${esc(wt)}</span></button>`;
+      }).join("");
+    }
+    function pickBreed(name) {
+      ui.breedQ = name;
+      const inp = document.getElementById("pf-breed");
+      if (inp) inp.value = name;
+    }
+
+    function handlePhotoUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = 240; c.height = 240;
+          const ctx = c.getContext("2d");
+          const s = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - s)/2, (img.height - s)/2, s, s, 0, 0, 240, 240);
+          ui.tempPhoto = c.toDataURL("image/jpeg", 0.78);
+          const pv = document.getElementById("pet-photo-preview");
+          if (pv) pv.innerHTML = `<img src="${ui.tempPhoto}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;"/>`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearTempPhoto() {
+      ui.tempPhoto = "";
+      const pv = document.getElementById("pet-photo-preview");
+      if (pv) pv.innerHTML = `<div class="pet-avatar" style="width:56px;height:56px;">${ICO.dogSvg}</div>`;
+    }
+
+    function savePetForm(e, petId) {
+      e.preventDefault();
+      const data = {
+        name: document.getElementById("pf-name").value.trim(),
+        species: document.getElementById("pf-sp").value,
+        breed: document.getElementById("pf-breed").value.trim() || "Mixed",
+        weightKg: parseFloat(document.getElementById("pf-wt").value) || 5,
+        microchip: document.getElementById("pf-chip").value.trim(),
+        allergies: document.getElementById("pf-alg").value.trim(),
+        meds: document.getElementById("pf-med").value.trim(),
+        photo: ui.tempPhoto
+      };
+      if (petId) {
+        const p = state.pets.find(x => x.id === petId);
+        if (p) Object.assign(p, data);
+      } else {
+        const id = "p_" + Date.now();
+        state.pets.push(Object.assign({ id, records: [] }, data));
+        state.activePetId = id;
+      }
+      saveState(); closeModal(); renderApp(); showToast(t("toast_saved"));
+    }
+
+    function deletePet(id) {
+      state.pets = state.pets.filter(p => p.id !== id);
+      if (state.activePetId === id && state.pets.length) state.activePetId = state.pets[0].id;
+      saveState(); closeModal(); renderApp();
+    }
+
+    function openRecordModal() {
+      openModal(t("add_rec"), `
+        <form class="stack" onsubmit="saveRecord(event)">
+          <div>
+            <label class="label">${esc(t("rec_type"))}</label>
+            <select id="rf-type" class="select">
+              <option value="rabies">${esc(t("t_rabies"))}</option>
+              <option value="complex">${esc(t("t_complex"))}</option>
+              <option value="ticks">${esc(t("t_ticks"))}</option>
+              <option value="worms">${esc(t("t_worms"))}</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div><label class="label">${esc(t("rec_date"))}</label><input id="rf-date" class="input" type="date" required value="${offsetDate(0)}" /></div>
+            <div><label class="label">${esc(t("rec_next"))}</label><input id="rf-next" class="input" type="date" required value="${offsetDate(365)}" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary">${esc(t("save"))}</button>
+        </form>
+      `);
+    }
+    function saveRecord(e) {
+      e.preventDefault();
+      const pet = getPet();
+      pet.records.unshift({
+        id: "r_" + Date.now(),
+        type: document.getElementById("rf-type").value,
+        date: document.getElementById("rf-date").value,
+        nextDue: document.getElementById("rf-next").value
+      });
+      saveState(); closeModal(); renderApp(); showToast(t("toast_saved"));
+    }
+    function deleteRecord(rid) {
+      const pet = getPet();
+      pet.records = pet.records.filter(r => r.id !== rid);
+      saveState(); renderApp();
+    }
+
+    function openEmergencyCard() {
+      const pet = getPet();
+      const clinic = (state.savedPlaces || []).find(p => p.type === "clinic") || (state.savedPlaces || [])[0];
+      openModal(t("pdf_title"), `
+        <div id="print-card" class="card" style="background:#ffffff;color:#111827;border:2px solid #111827;margin-bottom:12px;">
+          <div class="row" style="border-bottom:1px solid #d1d5db;padding-bottom:10px;margin-bottom:10px;">
+            ${petAvatarHtml(pet, 56)}
+            <div>
+              <div style="font-size:18px;font-weight:800;">${esc(pet.name)}</div>
+              <div style="font-size:12.5px;color:#4b5563;">${esc(t(pet.species))} · ${esc(pet.breed)} · ${fmtWeight(pet.weightKg)}</div>
+            </div>
+          </div>
+          <div class="stack" style="gap:6px;font-size:13px;">
+            <div><strong>${esc(t("pet_chip"))}:</strong> <span class="mono">${esc(pet.microchip || "—")}</span></div>
+            <div><strong>${esc(t("pet_allergies"))}:</strong> ${esc(pet.allergies || "—")}</div>
+            <div><strong>${esc(t("pet_meds"))}:</strong> ${esc(pet.meds || "—")}</div>
+            <div><strong>${esc(t("records_title"))}:</strong>
+              ${(pet.records || []).map(r => `<div>• ${esc(t("t_"+r.type))}: ${esc(r.date)} → ${esc(r.nextDue)}</div>`).join("") || "—"}
+            </div>
+            ${clinic ? `<div style="border-top:1px solid #d1d5db;padding-top:6px;"><strong>${esc(t("saved_clinic"))}:</strong> ${esc(clinic.name)} ${clinic.phone ? "· " + esc(clinic.phone) : ""} ${clinic.is247 ? "(24/7)" : ""}</div>` : ""}
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="window.print()">🖨 ${esc(t("print_pdf"))}</button>
+      `);
+    }
+
+    /* =========================================================================
+       13. TAB 3: NEARBY VET CLINICS, PHARMACIES & PET SHOPS
+       ========================================================================= */
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    function useGpsNearby() {
+      if (!navigator.geolocation) { ui.nearbyErr = t("nearby_err"); renderApp(); return; }
+      ui.nearbyLoading = true; ui.nearbyErr = ""; renderApp();
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.lastLoc = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: "GPS" };
+          saveState();
+          fetchOverpass(pos.coords.latitude, pos.coords.longitude);
+        },
+        () => { ui.nearbyLoading = false; ui.nearbyErr = t("nearby_err"); renderApp(); },
+        { timeout: 8000 }
+      );
+    }
+
+    function searchCityNearby(e) {
+      e.preventDefault();
+      const city = ui.nearbyCity.trim();
+      if (!city) return;
+      ui.nearbyLoading = true; ui.nearbyErr = ""; renderApp();
+      fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(city))
+        .then(r => r.json())
+        .then(arr => {
+          if (!arr || !arr.length) throw new Error();
+          const lat = parseFloat(arr[0].lat), lon = parseFloat(arr[0].lon);
+          state.lastLoc = { lat, lon, label: city };
+          saveState();
+          fetchOverpass(lat, lon);
+        })
+        .catch(() => { ui.nearbyLoading = false; ui.nearbyErr = t("nearby_err"); renderApp(); });
+    }
+
+    function fetchOverpass(lat, lon) {
+      const rad = ui.nearbyRad * 1000;
+      const q = `[out:json][timeout:10];(node["amenity"="veterinary"](around:${rad},${lat},${lon});way["amenity"="veterinary"](around:${rad},${lat},${lon});node["shop"="veterinary"](around:${rad},${lat},${lon});node["shop"="pet"](around:${rad},${lat},${lon});way["shop"="pet"](around:${rad},${lat},${lon}););out center 35;`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 11000);
+      fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "data=" + encodeURIComponent(q),
+        signal: ctrl.signal
+      })
+      .then(r => r.json())
+      .then(data => {
+        clearTimeout(timer);
+        const els = (data && data.elements) || [];
+        ui.nearbyRes = els.map(el => {
+          const tg = el.tags || {};
+          const pLat = el.lat ?? el.center?.lat ?? lat;
+          const pLon = el.lon ?? el.center?.lon ?? lon;
+          let type = "clinic";
+          if (tg.shop === "pet") type = "shop";
+          else if (tg.shop === "veterinary" || /аптек|pharm/i.test(tg.name || "")) type = "pharmacy";
+          return {
+            id: "osm_" + el.id,
+            name: tg.name || t("nearby_" + type),
+            type, lat: pLat, lon: pLon,
+            dist: haversine(lat, lon, pLat, pLon),
+            phone: tg.phone || tg["contact:phone"] || "",
+            address: [tg["addr:street"], tg["addr:housenumber"], tg["addr:city"]].filter(Boolean).join(", "),
+            is247: (tg.opening_hours || "").includes("24/7")
+          };
+        }).sort((a,b) => a.dist - b.dist);
+        ui.nearbyLoading = false;
+        ui.nearbyErr = ui.nearbyRes.length ? "" : t("nearby_err");
+        renderApp();
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        ui.nearbyLoading = false;
+        ui.nearbyErr = t("nearby_err");
+        renderApp();
+      });
+    }
+
+    function renderNearbyTab() {
+      const loc = state.lastLoc;
+      const gLink = (term) => loc && !ui.nearbyCity.trim()
+        ? `https://www.google.com/maps/search/${encodeURIComponent(term)}/@${loc.lat},${loc.lon},13z`
+        : `https://www.google.com/maps/search/${encodeURIComponent(term + (ui.nearbyCity.trim() ? " " + ui.nearbyCity.trim() : ""))}`;
+
+      const filtered = ui.nearbyRes.filter(p => (p.type === ui.nearbyCat) && (!ui.nearby247 || p.is247));
+
+      return `
+        <div class="stack">
+          <div class="card stack">
+            <div class="between">
+              <strong style="font-size:14px;">${esc(t("nearby_title"))}</strong>
+              ${loc ? `<span class="mono" style="font-size:11px;color:var(--accent);">${esc(loc.label)}</span>` : ""}
+            </div>
+            <button class="btn btn-primary btn-full" onclick="useGpsNearby()">📍 ${esc(t("nearby_gps"))}</button>
+            <form class="row" onsubmit="searchCityNearby(event)">
+              <input class="input" value="${esc(ui.nearbyCity)}" oninput="ui.nearbyCity=this.value" placeholder="${esc(t("nearby_city_ph"))}" />
+              <button type="submit" class="btn btn-secondary btn-sm" style="height:40px;">${esc(t("nearby_search"))}</button>
+            </form>
+            <div class="between" style="flex-wrap:wrap;">
+              <div class="row">
+                ${[3,10,25].map(r => `<button class="chip ${ui.nearbyRad===r?"active":""}" onclick="ui.nearbyRad=${r};if(state.lastLoc)fetchOverpass(state.lastLoc.lat,state.lastLoc.lon);else renderApp();">${r} km</button>`).join("")}
+              </div>
+              <button class="chip ${ui.nearby247?"active":""}" onclick="ui.nearby247=!ui.nearby247;renderApp();">${esc(t("nearby_247"))}</button>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            ${[["clinic",t("nearby_clinic")],["pharmacy",t("nearby_pharmacy")],["shop",t("nearby_shop")]].map(([k,l]) =>
+              `<button class="chip ${ui.nearbyCat===k?"active":""}" style="text-align:center;" onclick="ui.nearbyCat='${k}';renderApp();">${esc(l)}</button>`
+            ).join("")}
+          </div>
+
+          ${ui.nearbyLoading ? `<div class="card muted" style="text-align:center;">${esc(t("nearby_loading"))}</div>` : ""}
+          ${ui.nearbyErr ? `<div class="card muted" style="font-size:12.5px;text-align:center;">${esc(ui.nearbyErr)}</div>` : ""}
+
+          ${filtered.map(p => {
+            const saved = (state.savedPlaces || []).some(s => s.id === p.id);
+            return `
+              <div class="card stack" style="gap:7px;">
+                <div class="between">
+                  <div style="min-width:0;">
+                    <div style="font-weight:800;font-size:14px;" class="truncate">${esc(p.name)} ${p.is247 ? `<span class="badge b-safe">24/7</span>` : ""}</div>
+                    <div class="muted mono" style="font-size:11.5px;">${p.dist.toFixed(1)} km ${p.address ? "· " + esc(p.address) : ""}</div>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" onclick="toggleSavePlace('${p.id}')">${saved ? "★" : "☆"}</button>
+                </div>
+                <div class="grid-2">
+                  ${p.phone ? `<a class="btn btn-primary btn-sm" href="tel:${esc(p.phone)}">📞 ${esc(t("nearby_call"))}</a>` : `<button class="btn btn-secondary btn-sm" disabled style="opacity:0.45;">📞 —</button>`}
+                  <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">🧭 ${esc(t("nearby_route"))}</a>
+                </div>
+              </div>
+            `;
+          }).join("")}
+
+          <div class="card">
+            <div class="section-title">${esc(t("nearby_gmaps"))}</div>
+            <div class="grid-3">
+              <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="${gLink("veterinary clinic 24/7")}">Vet 24/7</a>
+              <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="${gLink("veterinary pharmacy")}">${esc(t("nearby_pharmacy"))}</a>
+              <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="${gLink("pet shop")}">${esc(t("nearby_shop"))}</a>
+            </div>
+          </div>
+
+          <div class="between" style="margin-top:4px;">
+            <span class="section-title" style="margin:0;">${esc(t("nearby_saved"))} (${(state.savedPlaces||[]).length})</span>
+            <button class="btn btn-secondary btn-sm" onclick="openAddPlaceModal()">${esc(t("nearby_add"))}</button>
+          </div>
+          ${(state.savedPlaces || []).length ? state.savedPlaces.map(p => `
+            <div class="card stack" style="gap:7px;">
+              <div class="between">
+                <div>
+                  <strong style="font-size:14px;">${esc(p.name)}</strong> ${p.is247 ? `<span class="badge b-safe">24/7</span>` : ""}
+                  <div class="muted" style="font-size:12px;">${esc(p.address || "")}</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="deleteSavedPlace('${p.id}')">✕</button>
+              </div>
+              <div class="grid-2">
+                ${p.phone ? `<a class="btn btn-primary btn-sm" href="tel:${esc(p.phone)}">📞 ${esc(p.phone)}</a>` : `<button class="btn btn-secondary btn-sm" disabled style="opacity:0.45;">📞 —</button>`}
+                <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(p.name + " " + (p.address||""))}">🧭 ${esc(t("nearby_route"))}</a>
+              </div>
+            </div>
+          `).join("") : `<div class="card muted" style="font-size:12.5px;text-align:center;">${esc(t("nearby_empty"))}</div>`}
+        </div>
+      `;
+    }
+
+    function toggleSavePlace(id) {
+      if (!state.savedPlaces) state.savedPlaces = [];
+      const idx = state.savedPlaces.findIndex(x => x.id === id);
+      if (idx !== -1) state.savedPlaces.splice(idx, 1);
+      else {
+        const p = ui.nearbyRes.find(x => x.id === id);
+        if (p) state.savedPlaces.unshift(p);
+      }
+      saveState(); renderApp(); showToast(t("toast_saved"));
+    }
+    function deleteSavedPlace(id) {
+      state.savedPlaces = (state.savedPlaces || []).filter(x => x.id !== id);
+      saveState(); renderApp();
+    }
+    function openAddPlaceModal() {
+      openModal(t("nearby_add"), `
+        <form class="stack" onsubmit="saveManualPlace(event)">
+          <div><label class="label">${esc(t("pet_name"))} *</label><input id="mp-name" class="input" required /></div>
+          <div class="grid-2">
+            <div><label class="label">${esc(t("rec_type"))}</label>
+              <select id="mp-type" class="select">
+                <option value="clinic">${esc(t("nearby_clinic"))}</option>
+                <option value="pharmacy">${esc(t("nearby_pharmacy"))}</option>
+                <option value="shop">${esc(t("nearby_shop"))}</option>
+              </select>
+            </div>
+            <div><label class="label">Phone</label><input id="mp-phone" class="input mono" type="tel" /></div>
+          </div>
+          <div><label class="label">Address</label><input id="mp-addr" class="input" /></div>
+          <label class="row" style="font-size:13px;"><input id="mp-247" type="checkbox" style="width:17px;height:17px;accent-color:var(--accent);" /> 24/7</label>
+          <button type="submit" class="btn btn-primary">${esc(t("save"))}</button>
+        </form>
+      `);
+    }
+    function saveManualPlace(e) {
+      e.preventDefault();
+      if (!state.savedPlaces) state.savedPlaces = [];
+      state.savedPlaces.unshift({
+        id: "sp_" + Date.now(),
+        name: document.getElementById("mp-name").value.trim(),
+        type: document.getElementById("mp-type").value,
+        phone: document.getElementById("mp-phone").value.trim(),
+        address: document.getElementById("mp-addr").value.trim(),
+        is247: document.getElementById("mp-247").checked
+      });
+      saveState(); closeModal(); renderApp(); showToast(t("toast_saved"));
+    }
+
+    /* =========================================================================
+       14. TAB 4: BORDER & EMERGENCY DIET
+       ========================================================================= */
+    function addDaysStr(baseStr, days) {
+      const d = new Date((baseStr || offsetDate(0)) + "T00:00:00");
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function renderBorderTab() {
+      const pet = getPet();
+      const bloodDate = addDaysStr(state.rabiesDate, 30);
+      const goDate = addDaysStr(state.rabiesDate, 120);
+      const wt = pet.weightKg || 5;
+      // Emergency home diet grams/day
+      const totalG = pet.species === "cat" ? Math.round(wt * 38) : Math.round(wt * 30);
+      const protG = Math.round(totalG * (pet.species === "cat" ? 0.75 : 0.50));
+      const carbG = Math.round(totalG * (pet.species === "cat" ? 0.15 : 0.35));
+      const vegG = Math.max(0, totalG - protG - carbG);
+
+      const checks = [
+        ["chip", "ISO 11784/11785 Microchip"],
+        ["rabies", t("t_rabies") + " (after chip)"],
+        ["blood", t("border_blood")],
+        ["wait", "90-day quarantine after titer"],
+        ["cert", "EU Vet Health Certificate (Form 1)"]
+      ];
+
+      return `
+        <div class="stack">
+          <div class="card stack">
+            <strong style="font-size:14.5px;">🛂 ${esc(t("border_title"))}</strong>
+            <div>
+              <label class="label">${esc(t("border_rabies"))}</label>
+              <input class="input mono" type="date" value="${esc(state.rabiesDate)}" onchange="state.rabiesDate=this.value;saveState();renderApp();" />
+            </div>
+            <div class="grid-2">
+              <div class="card" style="padding:10px;background:var(--surface-2);">
+                <div class="muted" style="font-size:11px;">${esc(t("border_blood"))}</div>
+                <div class="mono" style="font-weight:800;font-size:14px;color:var(--accent);">${bloodDate}</div>
+              </div>
+              <div class="card" style="padding:10px;background:var(--safe-bg);border-color:var(--safe-bd);">
+                <div class="muted" style="font-size:11px;">${esc(t("border_go"))}</div>
+                <div class="mono" style="font-weight:800;font-size:14px;color:var(--safe);">${goDate}</div>
+              </div>
+            </div>
+            <div class="stack" style="gap:6px;">
+              ${checks.map(([k, lbl]) => `
+                <label class="row" style="font-size:13px;cursor:pointer;">
+                  <input type="checkbox" ${state.borderChecks[k]?"checked":""} style="width:17px;height:17px;accent-color:var(--accent);"
+                    onchange="state.borderChecks['${k}']=this.checked;saveState();" />
+                  <span>${esc(lbl)}</span>
+                </label>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="between">
+              <strong style="font-size:14.5px;">🍲 ${esc(t("diet_title"))}</strong>
+              <span class="badge b-neutral">${esc(pet.name)} · ${fmtWeight(wt)}</span>
+            </div>
+            <div class="grid-3">
+              <div class="card" style="padding:10px;text-align:center;background:var(--surface-2);">
+                <div class="mono" style="font-size:16px;font-weight:800;color:var(--accent);">${protG} g</div>
+                <div class="muted" style="font-size:11px;">${esc(t("diet_prot"))}</div>
+              </div>
+              <div class="card" style="padding:10px;text-align:center;background:var(--surface-2);">
+                <div class="mono" style="font-size:16px;font-weight:800;">${carbG} g</div>
+                <div class="muted" style="font-size:11px;">${esc(t("diet_carb"))}</div>
+              </div>
+              <div class="card" style="padding:10px;text-align:center;background:var(--surface-2);">
+                <div class="mono" style="font-size:16px;font-weight:800;">${vegG} g</div>
+                <div class="muted" style="font-size:11px;">${esc(t("diet_veg"))}</div>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--er);font-weight:600;">⚠ ${esc(t("diet_forbid"))}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       15. TAB 5: SETTINGS + JSON BACKUP
+       ========================================================================= */
+    function renderSettingsTab() {
+      return `
+        <div class="stack">
+          <div class="card stack">
+            <div class="section-title" style="margin:0;">${esc(t("set_lang"))}</div>
+            <div class="grid-3">
+              ${[["ua","Українська"],["en","English"],["es","Español"],["de","Deutsch"],["fr","Français"]].map(([k,l]) =>
+                `<button class="btn btn-sm ${state.lang===k?"btn-primary":"btn-secondary"}" onclick="setLang('${k}')">${l}</button>`
+              ).join("")}
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="section-title" style="margin:0;">${esc(t("set_theme"))}</div>
+            <div class="grid-3">
+              ${["obsidian","playful","clinical"].map(th =>
+                `<button class="btn btn-sm ${state.theme===th?"btn-primary":"btn-secondary"}" onclick="setTheme('${th}')">${esc(t("th_"+th))}</button>`
+              ).join("")}
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="section-title" style="margin:0;">${esc(t("set_units"))}</div>
+            <div class="grid-2">
+              <button class="btn btn-sm ${state.units==="metric"?"btn-primary":"btn-secondary"}" onclick="state.units='metric';saveState();renderApp();">kg / g</button>
+              <button class="btn btn-sm ${state.units==="imperial"?"btn-primary":"btn-secondary"}" onclick="state.units='imperial';saveState();renderApp();">lb / oz</button>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="section-title" style="margin:0;">${esc(t("set_backup"))}</div>
+            <div class="grid-2">
+              <button class="btn btn-secondary btn-sm" onclick="exportJson()">⬇ ${esc(t("export_btn"))}</button>
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                ⬆ ${esc(t("import_btn"))}
+                <input type="file" accept=".json" style="display:none;" onchange="importJson(this)" />
+              </label>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="resetDemo()">↺ ${esc(t("reset_btn"))}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "vetcore-backup.json";
+      a.click();
+    }
+    function importJson(input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        try {
+          state = Object.assign(defaultState(), JSON.parse(e.target.result));
+          saveState(); renderApp(); showToast(t("toast_imported"));
+        } catch (err) { showToast("Invalid JSON"); }
+      };
+      r.readAsText(f);
+    }
+    function resetDemo() {
+      state = defaultState();
+      saveState(); renderApp(); showToast(t("toast_reset"));
+    }
+
+    /* =========================================================================
+       16. MODAL & MAIN RENDER LOOP
+       ========================================================================= */
+    function openModal(title, html) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").innerHTML = html;
+      document.getElementById("modal-backdrop").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    }
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+    function renderApp() {
+      renderChrome();
+      const main = document.getElementById("main-content");
+      if (state.activeTab === "triage") main.innerHTML = renderTriageTab();
+      else if (state.activeTab === "passport") main.innerHTML = renderPassportTab();
+      else if (state.activeTab === "nearby") main.innerHTML = renderNearbyTab();
+      else if (state.activeTab === "border") main.innerHTML = renderBorderTab();
+      else main.innerHTML = renderSettingsTab();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      try {
+        renderApp();
+      } catch (err) {
+        document.body.innerHTML = `<div style="padding:20px;color:#ef4444;font-family:monospace;">VetCore Init Error: ${err.message}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>
