@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="uk" data-theme="obsidian" data-species="dog">
+<link rel="manifest" href="./manifest.json">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -2321,5 +2322,6 @@
       }
     });
   </script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
 </body>
 </html>
